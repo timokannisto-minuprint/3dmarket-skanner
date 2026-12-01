@@ -7,6 +7,9 @@
 <meta name="apple-mobile-web-app-title" content="Skänner">
 <meta name="theme-color" content="#0f6b5c">
 <title>3dmarket skänner</title>
+<link rel="manifest" href="/skanner.webmanifest">
+<link rel="apple-touch-icon" href="/skanner-180.png">
+<meta name="mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#0b1110;--fg:#eef3f1;--muted:#93a39e;--accent:#3fb59e;--ok:#3fd17a;--bad:#ff7a66;--line:#26302e;--sans:-apple-system,system-ui,"Segoe UI",sans-serif;--mono:ui-monospace,"SF Mono",Menlo,monospace;color-scheme:dark}
 *{box-sizing:border-box}
@@ -93,7 +96,7 @@ const $ = id => document.getElementById(id);
 const LS = {get(k, d){ try { const v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch(e){ return d; } },
             set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch(e){} }};
 (function(){ const m = location.hash.match(/k=([\w-]+)/); if (m) LS.set('voti', m[1]); })();
-const VOTI = LS.get('voti', '');
+let VOTI = LS.get('voti', '');
 let mode = 'sale',   // avades alati müük (Timo 19.11): inventuur ja lisa lattu on eraldi väiksemad nupud
     names = LS.get('nimed', {}), scans = LS.get('voor', []), queue = LS.get('jarjekord', []);
 let online = null, sending = false;
@@ -184,7 +187,8 @@ function stopCam(){
   v.srcObject = null; try { wake && wake.release(); } catch(e){} wake = null;
   $('start').hidden = false; $('start').innerHTML = 'Alusta skännimist<span>Kaamera jääb lahti. Näita koode järjest, iga loetud kood piiksub ja läheb kohe lattu (ladu.3dmarket.ee).</span>';
 }
-$('start').onclick = async () => {
+$('start').onclick = startCam;
+async function startCam(){
   try { actx = new (window.AudioContext || window.webkitAudioContext)(); actx.resume(); } catch(e){}
   $('start').textContent = 'Avan kaamerat…';
   try {
@@ -195,9 +199,9 @@ $('start').onclick = async () => {
     try { wake = await navigator.wakeLock.request('screen'); } catch(e){}
     startLoop(v);
   } catch (e) {
-    $('start').innerHTML = 'Kaamerat ei õnnestunud avada<span>Luba kaamera kasutamine (Seaded → Safari → Kaamera) ja proovi uuesti. Kui aadressiribal on hoiatus, pole sertifikaat paigaldatud (vt juhend).</span>';
+    $('start').innerHTML = 'Puuduta, et kaamera avada<span>Kui kaamera ikka ei avane: Safaris aA → Veebisaidi seaded → Kaamera → Luba.</span>';
   }
-};
+}
 // Kood loetakse igas asendis: kasutab BarcodeDetectorit kui olemas, muidu ZXingi pööratud kaadritega (0°, 90°, 45°, 135°).
 async function startLoop(v){
   let native = null;
@@ -261,7 +265,14 @@ $('back').onclick = () => $('sheet').hidden = true;
 $('clear').onclick = () => {   // uus sessioon: nimekiri tühjaks (ootel skännid saadetakse ikka lattu)
   scans = []; save(); setMode('sale'); render(); $('sheet').hidden = true;
 };
-setMode(mode); render(); loadNames().then(flush);
+// avakuva otsetee: aadress /skanner?auto=1#k=<võti> avab kaamera kohe (Timo 01.12)
+async function seadistaOtsetee(){
+  if (!VOTI) { try { const j = await api('/api/tel_voti'); if (j.voti) { VOTI = j.voti; LS.set('voti', VOTI); } } catch(e){} }
+  if (VOTI) try { history.replaceState(null, '', '/skanner?auto=1#k=' + VOTI); } catch(e){}
+}
+document.addEventListener('touchstart', () => { try { actx && actx.state !== 'running' && actx.resume(); } catch(e){} }, {passive: true});
+setMode(mode); render();
+seadistaOtsetee().then(() => { loadNames().then(flush); if (/[?&]auto=1/.test(location.search)) startCam(); });
 </script>
 </body>
 </html>

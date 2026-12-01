@@ -103,7 +103,7 @@ if TEL_VOTI:
 
 
 # ---------------------------------------------------------------- ligipääs
-AVALIK = {"/", "/skanner", "/login", "/logout", "/zxing.min.js", "/api/tervis"}
+AVALIK = {"/", "/skanner", "/login", "/logout", "/zxing.min.js", "/api/tervis", "/skanner.webmanifest", "/skanner-180.png", "/skanner-512.png"}
 TELEFONI_TEED = {"/api/nimed", "/api/kanne", "/api/tagasi", "/api/tere"}
 
 
@@ -315,6 +315,26 @@ def logout():
 @app.get("/skanner")
 def tel_leht():
     return send_from_directory(os.path.join(HERE, "static"), "skanner.html", max_age=0)
+
+
+@app.get("/skanner.webmanifest")
+def tel_manifest():   # avakuva rakendus; start_url puudub meelega -> kasutatakse lehe aadressi (koos võtmega)
+    j = {"name": "3dmarket skänner", "short_name": "Skänner", "display": "standalone", "background_color": "#0b1110",
+         "theme_color": "#0f6b5c", "icons": [{"src": "/skanner-180.png", "sizes": "180x180", "type": "image/png"},
+                                             {"src": "/skanner-512.png", "sizes": "512x512", "type": "image/png"}]}
+    return Response(json.dumps(j, ensure_ascii=False), content_type="application/manifest+json")
+
+
+@app.get("/skanner-<int:n>.png")
+def tel_ikoon(n):
+    if n not in (180, 512):
+        abort(404)
+    return send_from_directory(os.path.join(HERE, "static"), f"skanner-{n}.png", max_age=86400)
+
+
+@app.get("/api/tel_voti")
+def tel_voti():   # ainult sisse loginud veebikasutajale: telefon salvestab võtme, et skänner töötaks ka avakuva ikoonilt
+    return ok(voti=TEL_VOTI)
 
 
 @app.get("/zxing.min.js")
