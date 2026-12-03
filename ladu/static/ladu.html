@@ -1384,31 +1384,35 @@ renderFoCart = function(){
   const el = [...document.querySelectorAll('#filV-cart .sub')].find(x => /pane tellimus korvi/.test(x.textContent));
   if (!el) return;
   el.innerHTML = `<div class="spkorv"><button class="green" onclick="foSpKorvi(this)">🛒 Saada Smartprinti ostukorvi</button>
-    <span>Ladu paneb read koos kogustega portaali ostukorvi. Seal vaatad üle ja vajutad <b>Order</b>. Siis vajuta siin „Kinnita tellimus“, et kaup läheks teele.</span></div>`;
+    <span>Ladu paneb read portaali ja salvestab korvi. Portaalis: Saved carts → Add to cart → Order. Siis vajuta siin „Kinnita tellimus“, et kaup läheks teele.</span></div>`;
 };
-async function foSpKorvi(b, ikka, guid){
+async function foSpKorvi(b, ikka, guid, tyhjenda){
   const o = guid ? (S.fo.tell || []).find(x => x.guid === guid) : null, read = o ? (o.read || {}) : foDraft();
   const n = Object.keys(read).length, alg = Date.now();
   b.disabled = true; const t0 = b.textContent;
   const tick = () => { b.textContent = `Saadan ${n} rida portaali… ${Math.round((Date.now() - alg) / 1000)} s (kulub ~${Math.max(5, Math.round(n * 0.7))} s)`; };
   tick(); const iv = setInterval(tick, 1000);
   try {
-    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka, guid: guid || ''}});
+    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka, tyhjenda: !!tyhjenda, guid: guid || ''}});
     if (j.korv_tais) {
-      $('mbox').innerHTML = `<h2>Smartprinti korvis on juba ${j.korv_tais} rida</h2>
-        <p>Kui lisan read juurde, võivad mõned kogused minna topelt. Soovitan korvi portaalis enne üle vaadata või tühjendada.</p>
-        <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava ostukorv →</a>
-        <button onclick="closeModal();foSpKorvi(this,true,'${esc(guid || '')}')">Lisa ikkagi juurde</button></p>`;
+      $('mbox').innerHTML = `<h2>Ladu portaali-korvis on juba ${j.korv_tais} rida</h2>
+        <p>Need on eelmisest saatmisest (salvestatud korvina alles). Soovitan korvi tühjendada ja selle tellimuse uuesti saata.</p>
+        <p style="display:flex;gap:8px;flex-wrap:wrap"><button class="green" onclick="closeModal();foSpKorvi(this,false,'${esc(guid || '')}',true)">🗑 Tühjenda ja saada</button>
+        <button onclick="closeModal();foSpKorvi(this,true,'${esc(guid || '')}')">Lisa juurde</button></p>`;
       $('modal').classList.add('open'); clearInterval(iv); b.disabled = false; b.textContent = t0; return;
     }
     const lisa = [];
     if (j.korv_enne) lisa.push(`Korvis oli juba enne ${j.korv_enne} rida, lisasin need juurde.`);
     if (j.puudu.length) lisa.push(`Portaali koodi pole, lisa käsitsi: ${j.puudu.map(ylNimi).join(', ')}`);
     if (j.vead.length) lisa.push(`Vead: ${j.vead.join('; ')}`);
-    $('mbox').innerHTML = `<h2>✅ Valmis: kõik read on Smartprinti korvis</h2><p>Portaali korvi läks <b>${j.lisatud}</b> rida (${j.rulle} tk), aega kulus ${Math.round((Date.now() - alg) / 1000)} s.</p>
+    const sek = Math.round((Date.now() - alg) / 1000);
+    $('mbox').innerHTML = `<h2>✅ Valmis: ${j.lisatud} rida (${j.rulle} tk) on portaalis</h2>
+      ${j.salvestatud ? `<p>Salvestasin korvi nimega <b>${esc(j.salvestatud)}</b> (aega kulus ${sek} s).</p>
+      <ol><li>Ava portaalis <b>Saved carts</b> (nupp all).</li><li>Vajuta korvi „${esc(j.salvestatud)}“ real <b>Add to cart</b> ja kinnita OK.</li><li>Vaata korv üle ja vajuta <b>Order</b>.</li></ol>`
+        : `<p class="hint">Korvi salvestamine ebaõnnestus, vaata vigu allpool.</p>`}
       ${lisa.map(x => `<p class="hint">${esc(x)}</p>`).join('')}
-      <p><a class="green btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava Smartprinti ostukorv →</a></p>
-      <p class="hint">${guid ? 'Tellimus on laos juba teel. Vajuta portaalis Order.' : 'Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.'}</p>`;
+      <p><a class="green btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava Smartprinti Saved carts →</a></p>
+      <p class="hint">${guid ? 'Tellimus on laos juba teel.' : 'Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.'}</p>`;
     $('modal').classList.add('open');
   } catch(e){ toast(e.message, true); }
   clearInterval(iv); b.disabled = false; b.textContent = t0;

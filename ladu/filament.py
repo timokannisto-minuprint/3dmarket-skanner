@@ -616,7 +616,8 @@ def filament_sp_korvi():
     guid = (request.get_json(silent=True) or {}).get("guid") or "draft-sp"   # ka juba kinnitatud tellimus (Teel)
     with _db() as c:
         r = c.execute("SELECT * FROM filament_tellimus WHERE guid=?", (guid,)).fetchone()
-        read = _tellimus(r)["read"] if r else {}
+        tell = _tellimus(r) if r else {}
+        read = tell.get("read") or {}
     if not read:
         raise RuntimeError("Tellimus on tühi." if guid != "draft-sp" else "Avatud tellimus on tühi.")
     kat = kataloog()["by_sku"]
@@ -629,8 +630,12 @@ def filament_sp_korvi():
     s = sp_sessioon()
     enne = s.get(SP_B2B + "/Cart", timeout=60).text
     korv_enne = max(0, len(re.findall(r"removeFromCart\(\s*\d", enne)))
-    if korv_enne and not (request.get_json(silent=True) or {}).get("ikka"):
-        return _ok(korv_tais=korv_enne, lisatud=0, link=SP_B2B + "/cart")   # korvis on juba midagi – küsi enne üle
+    jj = request.get_json(silent=True) or {}
+    if korv_enne and jj.get("tyhjenda"):   # ladu oma portaali-korv (eelmine saatmine on salvestatud korvina alles)
+        s.get(SP_B2B + "/Cart/EmptyCart", timeout=60)
+        korv_enne = 0
+    if korv_enne and not jj.get("ikka"):
+        return _ok(korv_tais=korv_enne, lisatud=0, link=SP_B2B + "/Cart/SavedCarts")   # korvis on juba midagi – küsi enne üle
     lisatud, puudu, vead = [], [], []
     for sku, q in read.items():
         tid = (kat.get(sku) or {}).get("tid") or (ton.get(sku) or {}).get("pid") or ""
@@ -642,8 +647,21 @@ def filament_sp_korvi():
             (lisatud if x.ok else vead).append(sku if x.ok else f"{sku}: HTTP {x.status_code}")
         except Exception as e:
             vead.append(f"{sku}: {e}")
+    # Portaal seob ostukorvi brauseri küpsisega (CartId), mitte kontoga: Timo brauser ei näe ladu korvi.
+    # Seepärast salvestame korvi nimega – see ilmub Timo brauseris "Saved carts" alla, kust "Add to cart" toob selle korvi.
+    nimi = "ladu " + (tell.get("nimi") or dt.datetime.now().strftime("%d.%m %H:%M"))
+    salvestatud = ""
+    if lisatud:
+        try:
+            x = s.post(SP_B2B + "/Cart/SaveCart", data={"name": nimi}, timeout=60)
+            if x.ok and nimi in s.get(SP_B2B + "/Cart/SavedCarts", timeout=60).text:
+                salvestatud = nimi
+            else:
+                vead.append("korvi salvestamine portaalis ebaõnnestus")
+        except Exception as e:
+            vead.append(f"korvi salvestamine: {e}")
     return _ok(lisatud=len(lisatud), rulle=sum(int(read[k]) for k in lisatud), puudu=puudu, vead=vead,
-               korv_enne=korv_enne, link=SP_B2B + "/cart")
+               korv_enne=korv_enne, salvestatud=salvestatud, link=SP_B2B + "/Cart/SavedCarts")
 
 
 @bp.post("/api/filament/tellimus/eta")
