@@ -695,6 +695,24 @@ def filament_eta():
     return _ok()
 
 
+@bp.post("/api/filament/tellimus/read")
+def filament_tellimus_read():
+    """Teel oleva tellimuse ridade parandus (nt toode oli portaalis otsas): {guid, read:{sku:kogus}, vaartus?}."""
+    j = request.get_json() or {}
+    read = {str(k): int(v) for k, v in (j.get("read") or {}).items() if int(v or 0) > 0}
+    with _db() as c:
+        r = c.execute("SELECT * FROM filament_tellimus WHERE guid=?", (j.get("guid"),)).fetchone()
+        if not r or r["staatus"] != "ordered":
+            raise RuntimeError("Teel olevat tellimust ei leitud.")
+        if not read:
+            raise RuntimeError("Tellimusse peab jääma vähemalt üks rida (terve tellimuse eemaldamiseks kasuta Tühista).")
+        v = {"read": json.dumps(read), "kogus": sum(read.values()), "muudetud": _aeg()}
+        if j.get("vaartus") is not None:
+            v["vaartus"] = round(float(j["vaartus"]), 2)
+        c.execute("UPDATE filament_tellimus SET " + ", ".join(k + "=?" for k in v) + " WHERE guid=?", (*v.values(), j.get("guid")))
+    return _ok(read=read)
+
+
 @bp.post("/api/filament/tellimus/tyhista")
 def filament_tyhista():
     j = request.get_json() or {}
