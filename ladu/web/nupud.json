@@ -1,24 +1,75 @@
 {
   "_": "Timo 03.12: tellimise nupud silmapaistvamaks (roheline 'lisa kõik', kollane soodsad) ja äratuntavate ikoonidega. fil = HTML, js = skript.",
   "fil": [
-    ["<button id=\"foAddAll\" onclick=\"foAddAll()\">Lisa kõik soovitused tellimusse</button>", "<button id=\"foAddAll\" class=\"green big\" onclick=\"foAddAll()\">➕ Lisa kõik soovitused tellimusse</button>"],
-    ["<summary style=\"cursor:pointer;font-weight:600\">Praegu soodsamad", "<summary class=\"dealbtn\">🏷️ Praegu soodsamad"],
-    ["<button class=\"green\" onclick=\"foDealsAdd()\">Lisa tellimusele</button>", "<button class=\"green\" onclick=\"foDealsAdd()\">🛒 Lisa soodsad tellimusele</button>"],
-    ["<button onclick=\"loadFo(true)\">Uuenda andmed</button>", "<button onclick=\"loadFo(true)\">🔄 Uuenda andmed</button>"],
-    ["<button class=\"small\" onclick=\"foGrpAll('ord',1)\">Ava kõik grupid</button>", "<button class=\"small\" onclick=\"foGrpAll('ord',1)\">⊞ Ava kõik grupid</button>"],
-    ["<button class=\"small\" onclick=\"foGrpAll('ord',0)\">Sulge kõik</button>", "<button class=\"small\" onclick=\"foGrpAll('ord',0)\">⊟ Sulge kõik</button>"],
-    ["<button onclick=\"foRulesSave()\">Salvesta reeglid</button>", "<button onclick=\"foRulesSave()\">💾 Salvesta reeglid</button>"]
+    [
+      "<button id=\"foAddAll\" onclick=\"foAddAll()\">Lisa kõik soovitused tellimusse</button>",
+      "<button id=\"foAddAll\" class=\"green big\" onclick=\"foAddAll()\">➕ Lisa kõik soovitused tellimusse</button>"
+    ],
+    [
+      "<summary style=\"cursor:pointer;font-weight:600\">Praegu soodsamad",
+      "<summary class=\"dealbtn\">🏷️ Praegu soodsamad"
+    ],
+    [
+      "<button class=\"green\" onclick=\"foDealsAdd()\">Lisa tellimusele</button>",
+      "<button class=\"green\" onclick=\"foDealsAdd()\">🛒 Lisa soodsad tellimusele</button>"
+    ],
+    [
+      "<button onclick=\"loadFo(true)\">Uuenda andmed</button>",
+      "<button onclick=\"loadFo(true)\">🔄 Uuenda andmed</button>"
+    ],
+    [
+      "<button class=\"small\" onclick=\"foGrpAll('ord',1)\">Ava kõik grupid</button>",
+      "<button class=\"small\" onclick=\"foGrpAll('ord',1)\">⊞ Ava kõik grupid</button>"
+    ],
+    [
+      "<button class=\"small\" onclick=\"foGrpAll('ord',0)\">Sulge kõik</button>",
+      "<button class=\"small\" onclick=\"foGrpAll('ord',0)\">⊟ Sulge kõik</button>"
+    ],
+    [
+      "<button onclick=\"foRulesSave()\">Salvesta reeglid</button>",
+      "<button onclick=\"foRulesSave()\">💾 Salvesta reeglid</button>"
+    ]
   ],
   "js": [
-    [">Vaata ja kinnita tellimus →</button>", ">📝 Vaata ja kinnita tellimus →</button>"],
-    ["${outs.length ? ' disabled' : ''}>Kinnita tellimus</button>", "${outs.length ? ' disabled' : ''}>✅ Kinnita tellimus</button>"],
-    ["<button onclick=\"filSetView('ord')\">+ Lisa tooteid</button>", "<button onclick=\"filSetView('ord')\">➕ Lisa tooteid</button>"],
-    ["<button onclick=\"foCopy()\">Kopeeri nimekiri</button>", "<button onclick=\"foCopy()\">📋 Kopeeri nimekiri</button>"],
-    ["<button onclick=\"foCsv()\">CSV</button>", "<button onclick=\"foCsv()\">⬇ CSV</button>"],
-    ["<button class=\"ghost\" onclick=\"foClear(this)\">Tühjenda</button>", "<button class=\"ghost\" onclick=\"foClear(this)\">🗑 Tühjenda</button>"],
-    ["onclick=\"foRecv('${esc(o.guid)}')\">Kaup saabus</button>", "onclick=\"foRecv('${esc(o.guid)}')\">📦 Kaup saabus</button>"],
-    ["<button onclick=\"foArved(this)\">Näita arveid</button>", "<button onclick=\"foArved(this)\">🧾 Näita arveid</button>"],
-    ["btn.textContent = 'Näita arveid';", "btn.textContent = '🧾 Näita arveid';"],
-    ["onclick=\"foArveTeele(this,'${esc(a.id)}')\">Märgi teel</button>", "onclick=\"foArveTeele(this,'${esc(a.id)}')\">🚚 Märgi teel</button>"]
+    [
+      ">Vaata ja kinnita tellimus →</button>",
+      ">📝 Vaata ja kinnita tellimus →</button>"
+    ],
+    [
+      "${outs.length ? ' disabled' : ''}>Kinnita tellimus</button>",
+      "${outs.length ? ' disabled' : ''}>✅ Kinnita tellimus</button>"
+    ],
+    [
+      "<button onclick=\"filSetView('ord')\">+ Lisa tooteid</button>",
+      "<button onclick=\"filSetView('ord')\">➕ Lisa tooteid</button>"
+    ],
+    [
+      "<button onclick=\"foCopy()\">Kopeeri nimekiri</button>",
+      "<button onclick=\"foCopy()\">📋 Kopeeri nimekiri</button>"
+    ],
+    [
+      "<button onclick=\"foCsv()\">CSV</button>",
+      "<button onclick=\"foCsv()\">⬇ CSV</button>"
+    ],
+    [
+      "<button class=\"ghost\" onclick=\"foClear(this)\">Tühjenda</button>",
+      "<button class=\"ghost\" onclick=\"foClear(this)\">🗑 Tühjenda</button>"
+    ],
+    [
+      "onclick=\"foRecv('${esc(o.guid)}')\">Kaup saabus</button>",
+      "onclick=\"foRecv('${esc(o.guid)}')\">📦 Kaup saabus</button>${o.arve ? '' : `<button class=\"spkorvb\" onclick=\"foSpKorvi(this,false,'${esc(o.guid)}')\">🛒 Saada Smartprinti korvi</button>`}"
+    ],
+    [
+      "<button onclick=\"foArved(this)\">Näita arveid</button>",
+      "<button onclick=\"foArved(this)\">🧾 Näita arveid</button>"
+    ],
+    [
+      "btn.textContent = 'Näita arveid';",
+      "btn.textContent = '🧾 Näita arveid';"
+    ],
+    [
+      "onclick=\"foArveTeele(this,'${esc(a.id)}')\">Märgi teel</button>",
+      "onclick=\"foArveTeele(this,'${esc(a.id)}')\">🚚 Märgi teel</button>"
+    ]
   ]
 }

@@ -613,11 +613,12 @@ def filament_kinnita():
 def filament_sp_korvi():
     """Avatud tellimus -> Smartprinti B2B portaali ostukorv (tellimust ei esita; Timo vajutab portaalis Order ise)."""
     import re
+    guid = (request.get_json(silent=True) or {}).get("guid") or "draft-sp"   # ka juba kinnitatud tellimus (Teel)
     with _db() as c:
-        r = c.execute("SELECT * FROM filament_tellimus WHERE guid='draft-sp'").fetchone()
+        r = c.execute("SELECT * FROM filament_tellimus WHERE guid=?", (guid,)).fetchone()
         read = _tellimus(r)["read"] if r else {}
     if not read:
-        raise RuntimeError("Avatud tellimus on tühi.")
+        raise RuntimeError("Tellimus on tühi." if guid != "draft-sp" else "Avatud tellimus on tühi.")
     kat = kataloog()["by_sku"]
     ton = {}
     try:

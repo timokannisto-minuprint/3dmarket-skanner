@@ -672,6 +672,7 @@ summary.dealbtn .sub{color:#5c4500;font-weight:500}
 details[open]>summary.dealbtn{margin-bottom:8px}
 .fokorv{display:inline-block;margin-top:3px;padding:1px 7px;border-radius:6px;background:rgba(245,183,0,.18);color:#8a6400;font-size:11.5px;font-weight:700;white-space:nowrap}
 @media (prefers-color-scheme:dark){.fokorv{color:#f5c842}}
+button.spkorvb{background:#f5b700;border-color:#f5b700;color:#3b2a00;font-weight:700}
 
 </style>
 </head>
@@ -1249,7 +1250,7 @@ async function renderFoTeel(){
   const open = S.fo.tell.filter(o=>o.staatus==='ordered'), done = S.fo.tell.filter(o=>o.staatus==='received').slice(0, 6);
   const card = o => { const n = Object.keys(o.read || {}).length;
     return `<div class="filord"><div class="x"><b>${o.arve ? 'Arve ' + esc(o.arve) : 'Tellimus ' + esc(o.nimi)}</b> <span class="sub">${esc(dEE(o.loodud))}</span><div class="sub">${n} toodet · ${o.kogus || 0} tk${o.vaartus ? ' · ' + fmtE(o.vaartus) + ' €' : ''}</div></div>`
-      + (o.staatus==='ordered' ? `<span class="sub">saabub ~</span><input type="date" value="${esc(o.eta || '')}" data-eta="${esc(o.guid)}"><button class="green" onclick="foRecv('${esc(o.guid)}')">📦 Kaup saabus</button><button class="ghost" onclick="foCancel(this,'${esc(o.guid)}')">Tühista</button>`
+      + (o.staatus==='ordered' ? `<span class="sub">saabub ~</span><input type="date" value="${esc(o.eta || '')}" data-eta="${esc(o.guid)}"><button class="green" onclick="foRecv('${esc(o.guid)}')">📦 Kaup saabus</button>${o.arve ? '' : `<button class="spkorvb" onclick="foSpKorvi(this,false,'${esc(o.guid)}')">🛒 Saada Smartprinti korvi</button>`}<button class="ghost" onclick="foCancel(this,'${esc(o.guid)}')">Tühista</button>`
         : `<span class="sub">saabus ${esc(dEE(o.saabus))}, lattu ${o.saabus_kogus || 0} tk</span>`) + `</div>`; };
   el.innerHTML = `<h3 style="margin:0 0 10px">Teel</h3>${open.length ? open.map(card).join('') : '<div class="sub" style="margin-bottom:12px">Teel olevaid tellimusi pole.</div>'}
     <div class="filtools" style="margin-top:14px"><b style="flex:1">Tarnija arved <span class="sub" style="font-weight:400">(3 viimast, Smartprinti portaalist)</span></b><button onclick="foArved(this)">🧾 Näita arveid</button></div><div id="foArved">${S.fo.arvedHtml || ''}</div>
@@ -1385,15 +1386,15 @@ renderFoCart = function(){
   el.innerHTML = `<div class="spkorv"><button class="green" onclick="foSpKorvi(this)">🛒 Saada Smartprinti ostukorvi</button>
     <span>Ladu paneb read koos kogustega portaali ostukorvi. Seal vaatad üle ja vajutad <b>Order</b>. Siis vajuta siin „Kinnita tellimus“, et kaup läheks teele.</span></div>`;
 };
-async function foSpKorvi(b, ikka){
+async function foSpKorvi(b, ikka, guid){
   b.disabled = true; const t0 = b.textContent; b.textContent = 'Saadan portaali…';
   try {
-    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka}});
+    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka, guid: guid || ''}});
     if (j.korv_tais) {
       $('mbox').innerHTML = `<h2>Smartprinti korvis on juba ${j.korv_tais} rida</h2>
         <p>Kui lisan read juurde, võivad mõned kogused minna topelt. Soovitan korvi portaalis enne üle vaadata või tühjendada.</p>
         <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava ostukorv →</a>
-        <button onclick="closeModal();foSpKorvi(this,true)">Lisa ikkagi juurde</button></p>`;
+        <button onclick="closeModal();foSpKorvi(this,true,'${esc(guid || '')}')">Lisa ikkagi juurde</button></p>`;
       $('modal').classList.add('open'); b.disabled = false; b.textContent = t0; return;
     }
     const lisa = [];
@@ -1403,7 +1404,7 @@ async function foSpKorvi(b, ikka){
     $('mbox').innerHTML = `<h2>Ostukorv täidetud</h2><p>Portaali korvi läks <b>${j.lisatud}</b> rida (${j.rulle} tk).</p>
       ${lisa.map(x => `<p class="hint">${esc(x)}</p>`).join('')}
       <p><a class="green btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava Smartprinti ostukorv →</a></p>
-      <p class="hint">Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.</p>`;
+      <p class="hint">${guid ? 'Tellimus on laos juba teel. Vajuta portaalis Order.' : 'Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.'}</p>`;
     $('modal').classList.add('open');
   } catch(e){ toast(e.message, true); }
   b.disabled = false; b.textContent = t0;

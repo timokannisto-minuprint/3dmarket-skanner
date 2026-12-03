@@ -75,15 +75,15 @@ renderFoCart = function(){
   el.innerHTML = `<div class="spkorv"><button class="green" onclick="foSpKorvi(this)">🛒 Saada Smartprinti ostukorvi</button>
     <span>Ladu paneb read koos kogustega portaali ostukorvi. Seal vaatad üle ja vajutad <b>Order</b>. Siis vajuta siin „Kinnita tellimus“, et kaup läheks teele.</span></div>`;
 };
-async function foSpKorvi(b, ikka){
+async function foSpKorvi(b, ikka, guid){
   b.disabled = true; const t0 = b.textContent; b.textContent = 'Saadan portaali…';
   try {
-    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka}});
+    const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka, guid: guid || ''}});
     if (j.korv_tais) {
       $('mbox').innerHTML = `<h2>Smartprinti korvis on juba ${j.korv_tais} rida</h2>
         <p>Kui lisan read juurde, võivad mõned kogused minna topelt. Soovitan korvi portaalis enne üle vaadata või tühjendada.</p>
         <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava ostukorv →</a>
-        <button onclick="closeModal();foSpKorvi(this,true)">Lisa ikkagi juurde</button></p>`;
+        <button onclick="closeModal();foSpKorvi(this,true,'${esc(guid || '')}')">Lisa ikkagi juurde</button></p>`;
       $('modal').classList.add('open'); b.disabled = false; b.textContent = t0; return;
     }
     const lisa = [];
@@ -93,7 +93,7 @@ async function foSpKorvi(b, ikka){
     $('mbox').innerHTML = `<h2>Ostukorv täidetud</h2><p>Portaali korvi läks <b>${j.lisatud}</b> rida (${j.rulle} tk).</p>
       ${lisa.map(x => `<p class="hint">${esc(x)}</p>`).join('')}
       <p><a class="green btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava Smartprinti ostukorv →</a></p>
-      <p class="hint">Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.</p>`;
+      <p class="hint">${guid ? 'Tellimus on laos juba teel. Vajuta portaalis Order.' : 'Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.'}</p>`;
     $('modal').classList.add('open');
   } catch(e){ toast(e.message, true); }
   b.disabled = false; b.textContent = t0;
