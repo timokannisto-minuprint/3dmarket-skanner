@@ -663,6 +663,13 @@ table.fil-t .im{width:52px}
 .fosort button{padding:5px 11px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);font-size:13px;cursor:pointer}
 .fosort button.on{background:var(--ok);border-color:var(--ok);color:#fff}
 .fodisc{display:inline-block;margin-top:2px;padding:1px 6px;border-radius:6px;background:rgba(15,118,110,.12);color:var(--ok);font-size:11.5px;font-weight:700}
+/* tellimise nupud (Timo 03.12) */
+button.green.big,#foAddAll.green{padding:10px 18px;font-size:14.5px;font-weight:700;box-shadow:0 4px 12px rgba(15,118,110,.28)}
+#foAddAll.green{background:var(--ok);border-color:var(--ok);color:#fff}
+summary.dealbtn{display:inline-flex;align-items:center;gap:6px;cursor:pointer;list-style:none;padding:9px 16px;border-radius:10px;background:#f5b700;color:#3b2a00;font-weight:700;box-shadow:0 4px 12px rgba(245,183,0,.3)}
+summary.dealbtn::-webkit-details-marker{display:none}
+summary.dealbtn .sub{color:#5c4500;font-weight:500}
+details[open]>summary.dealbtn{margin-bottom:8px}
 
 </style>
 </head>
@@ -718,16 +725,16 @@ table.fil-t .im{width:52px}
     <div class="filv one" id="filV-ord" style="grid-template-columns:1fr 340px">
       <div class="filscroll">
         <div class="filstats"><div class="filstat"><b id="foSugN">0</b><span>toodet vaja tellida</span></div><div class="filstat"><b id="foIncN">0</b><span>rulli teel</span></div><div class="filstat"><b id="foVal">0</b><span>laoväärtus €, km-ta</span></div></div>
-        <div class="filbar"><span id="foInfo" style="flex:1"></span><button onclick="loadFo(true)">Uuenda andmed</button></div>
+        <div class="filbar"><span id="foInfo" style="flex:1"></span><button onclick="loadFo(true)">🔄 Uuenda andmed</button></div>
         <div id="foNote"></div>
-        <details id="foDealsW" hidden style="margin-bottom:12px"><summary style="cursor:pointer;font-weight:600">Praegu soodsamad <span class="sub" id="foDealsN"></span></summary>
+        <details id="foDealsW" hidden style="margin-bottom:12px"><summary class="dealbtn">🏷️ Praegu soodsamad <span class="sub" id="foDealsN"></span></summary>
           <div class="sub" id="foDealsNote" style="margin:6px 0"></div><div id="foDeals"></div>
-          <div style="text-align:right;margin-top:8px"><button class="green" onclick="foDealsAdd()">Lisa tellimusele</button></div></details>
+          <div style="text-align:right;margin-top:8px"><button class="green" onclick="foDealsAdd()">🛒 Lisa soodsad tellimusele</button></div></details>
         <div class="filtools">
           <div class="seg" id="foF"><button data-f="sug" class="on">Soovitused</button><button data-f="sold">Kõik müüdavad</button><button data-f="all">Kõik</button></div>
           <div class="qwrap"><input id="foQ" placeholder="Otsi nime, värvi, materjali…" autocomplete="off" oninput="clearTimeout(S.foQT);S.foQT=setTimeout(renderFo,200)"></div>
-          <button id="foAddAll" onclick="foAddAll()">Lisa kõik soovitused tellimusse</button>
-          <span class="sp" style="flex:1"></span><button class="small" onclick="foGrpAll('ord',1)">Ava kõik grupid</button><button class="small" onclick="foGrpAll('ord',0)">Sulge kõik</button>
+          <button id="foAddAll" class="green big" onclick="foAddAll()">➕ Lisa kõik soovitused tellimusse</button>
+          <span class="sp" style="flex:1"></span><button class="small" onclick="foGrpAll('ord',1)">⊞ Ava kõik grupid</button><button class="small" onclick="foGrpAll('ord',0)">⊟ Sulge kõik</button>
         </div>
         <div class="sub" id="foListNote" style="margin-bottom:8px"></div>
         <div id="foList"></div>
@@ -739,7 +746,7 @@ table.fil-t .im{width:52px}
         <div class="filcard filrules"><div class="t">Tellimise reeglid</div>
           <label>Telli, kui varu jätkub alla <input id="foLow"> päeva</label>
           <label>Telli nii palju, et jätkuks <input id="foCover"> päevaks</label>
-          <button onclick="foRulesSave()">Salvesta reeglid</button>
+          <button onclick="foRulesSave()">💾 Salvesta reeglid</button>
           <div class="sub" id="foRulesNote" style="margin-top:6px"></div></div>
       </div>
     </div>
@@ -1168,7 +1175,7 @@ function foDealsAdd(){ const l = Object.assign({}, foDraft()); let n = 0, tk = 0
 function renderFoDraft(){
   const lines = foLines(foDraft()), t = foTot(lines);
   $('foDraft').innerHTML = `<div class="t">Avatud tellimus: Smartprint24</div><div style="margin:4px 0">${lines.length ? `${lines.length} toodet, <b>${t.tk}</b> tk · <b>${fmtE(t.eur)} €</b> km-ta · ~${Math.round(t.kg)} kg` : 'tühi'}</div>`
-    + (lines.length ? `<button class="green" onclick="filSetView('cart')">Vaata ja kinnita tellimus →</button>` : '<div class="sub">Lisa tooteid vasakult nupuga „Lisa“ või otsi allpool.</div>');
+    + (lines.length ? `<button class="green" onclick="filSetView('cart')">📝 Vaata ja kinnita tellimus →</button>` : '<div class="sub">Lisa tooteid vasakult nupuga „Lisa“ või otsi allpool.</div>');
   if ($('foDS').value) foDraftSearch(); if ($('foTS').value) foTonerSearch();
 }
 const foAddBtn = id => { if (foIsOut(id)) return '<button disabled>Otsas</button>'; const n = foDraft()[id]; return `<button class="${n ? '' : 'green'}" data-fadd="${esc(id)}">${n ? `Lisa veel (${n})` : 'Lisa'}</button>`; };
@@ -1212,7 +1219,7 @@ function renderFoCart(){
     ${outs.length ? `<div class="filconf warn"><b>${outs.length} toodet on tarnijal otsas</b><div class="sub" style="margin:4px 0 8px">Neid ei saa tellida: ${outs.map(({p})=>esc(p.nimi)).join(', ')}. Eemalda need enne kinnitamist.</div><button onclick="foRmOut()">Eemalda otsas tooted</button></div>` : ''}
     ${S.fo.conf && !outs.length ? `<div class="filconf"><b>Kinnitad tellimuse: ${t.tk} tk, ${fmtE(t.eur)} €?</b><div class="sub" style="margin:4px 0 8px">Tellimus märgitakse teele, eeldatav saabumine ${eta.toLocaleDateString('et-EE')} (saad hiljem „Teel“ all muuta). Need kogused arvestatakse järgmistes soovitustes. Smartprinti portaalis tellimust see ei esita.</div>
       <button class="green" onclick="foConfirm()">Jah, kinnita</button> <button onclick="S.fo.conf=false;renderFoCart()">Tühista</button></div>`
-    : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="green" onclick="S.fo.conf=true;renderFoCart()"${outs.length ? ' disabled' : ''}>Kinnita tellimus</button><button onclick="filSetView('ord')">+ Lisa tooteid</button><button onclick="foCopy()">Kopeeri nimekiri</button><button onclick="foCsv()">CSV</button>${lines.some(({p})=>!p.toner) ? '<button data-sure onclick="foDelKind(this,false)">Kustuta filamendid tellimusest</button>' : ''}${lines.some(({p})=>p.toner) ? '<button data-sure onclick="foDelKind(this,true)">Kustuta toonerid tellimusest</button>' : ''}<button class="ghost" onclick="foClear(this)">Tühjenda</button></div>`}
+    : `<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button class="green" onclick="S.fo.conf=true;renderFoCart()"${outs.length ? ' disabled' : ''}>✅ Kinnita tellimus</button><button onclick="filSetView('ord')">➕ Lisa tooteid</button><button onclick="foCopy()">📋 Kopeeri nimekiri</button><button onclick="foCsv()">⬇ CSV</button>${lines.some(({p})=>!p.toner) ? '<button data-sure onclick="foDelKind(this,false)">Kustuta filamendid tellimusest</button>' : ''}${lines.some(({p})=>p.toner) ? '<button data-sure onclick="foDelKind(this,true)">Kustuta toonerid tellimusest</button>' : ''}<button class="ghost" onclick="foClear(this)">🗑 Tühjenda</button></div>`}
     <div class="sub" style="margin-top:10px">Smartprinti ostukorvi saab Claude sinu eest täita: kirjuta projektis „pane tellimus korvi“. Portaalis vormistad tellimuse ise, siis vajuta siin „Kinnita tellimus“.</div>`;
 }
 document.addEventListener('click', e=>{ if (!e.target.closest('#foCart')) return;
@@ -1240,10 +1247,10 @@ async function renderFoTeel(){
   const open = S.fo.tell.filter(o=>o.staatus==='ordered'), done = S.fo.tell.filter(o=>o.staatus==='received').slice(0, 6);
   const card = o => { const n = Object.keys(o.read || {}).length;
     return `<div class="filord"><div class="x"><b>${o.arve ? 'Arve ' + esc(o.arve) : 'Tellimus ' + esc(o.nimi)}</b> <span class="sub">${esc(dEE(o.loodud))}</span><div class="sub">${n} toodet · ${o.kogus || 0} tk${o.vaartus ? ' · ' + fmtE(o.vaartus) + ' €' : ''}</div></div>`
-      + (o.staatus==='ordered' ? `<span class="sub">saabub ~</span><input type="date" value="${esc(o.eta || '')}" data-eta="${esc(o.guid)}"><button class="green" onclick="foRecv('${esc(o.guid)}')">Kaup saabus</button><button class="ghost" onclick="foCancel(this,'${esc(o.guid)}')">Tühista</button>`
+      + (o.staatus==='ordered' ? `<span class="sub">saabub ~</span><input type="date" value="${esc(o.eta || '')}" data-eta="${esc(o.guid)}"><button class="green" onclick="foRecv('${esc(o.guid)}')">📦 Kaup saabus</button><button class="ghost" onclick="foCancel(this,'${esc(o.guid)}')">Tühista</button>`
         : `<span class="sub">saabus ${esc(dEE(o.saabus))}, lattu ${o.saabus_kogus || 0} tk</span>`) + `</div>`; };
   el.innerHTML = `<h3 style="margin:0 0 10px">Teel</h3>${open.length ? open.map(card).join('') : '<div class="sub" style="margin-bottom:12px">Teel olevaid tellimusi pole.</div>'}
-    <div class="filtools" style="margin-top:14px"><b style="flex:1">Tarnija arved <span class="sub" style="font-weight:400">(3 viimast, Smartprinti portaalist)</span></b><button onclick="foArved(this)">Näita arveid</button></div><div id="foArved">${S.fo.arvedHtml || ''}</div>
+    <div class="filtools" style="margin-top:14px"><b style="flex:1">Tarnija arved <span class="sub" style="font-weight:400">(3 viimast, Smartprinti portaalist)</span></b><button onclick="foArved(this)">🧾 Näita arveid</button></div><div id="foArved">${S.fo.arvedHtml || ''}</div>
     ${done.length ? `<h3 style="margin:18px 0 10px">Viimati saabunud</h3>${done.map(card).join('')}` : ''}`;
 }
 document.addEventListener('change', async e=>{ const g = e.target.dataset && e.target.dataset.eta; if (!g || !e.target.closest('#foTeel')) return;
@@ -1253,13 +1260,13 @@ async function foArved(btn){ if (btn) { btn.disabled = true; btn.textContent = '
   $('foArved').innerHTML = '<div class="sub">Kontrollin Smartprinti portaalist arveid…</div>';
   try { const j = await api('/api/filament/tarnija_arved'); S.fo.arved = j; foArvedRender(); }
   catch(e){ $('foArved').innerHTML = `<div class="sub" style="color:var(--accent)">${esc(e.message)}</div>`; S.fo.arvedHtml = ''; }
-  if (btn) { btn.disabled = false; btn.textContent = 'Näita arveid'; } }
+  if (btn) { btn.disabled = false; btn.textContent = '🧾 Näita arveid'; } }
 function foArvedRender(){ const j = S.fo.arved; if (!j) return;
   const lbl = {uus:'Uus', teel:'Teel', laos:'Laos'};
   const html = (j.arved.length ? j.arved.map(a=>`<div class="filord"><div class="x"><b>${esc(a.nimi)}</b> <span class="foarv ${a.olek}">${lbl[a.olek]}</span> <span class="sub">${esc(dEE(a.kuupaev))}</span>
       <div class="sub">${Object.keys(a.read).length} toodet · ${a.kogus} tk · ${fmtE(a.vaartus)} €${a.muud.length ? ' · lisaks: ' + esc(a.muud.join(', ')) : ''}</div></div>`
     + (a.olek==='uus' ? (j.vabad.length ? `<select data-asenda="${esc(a.id)}" title="Kui see arve on juba kinnitatud tellimuse kohta, vali see – siis teel olevat ei tule topelt"><option value="">uus teel olev</option>${j.vabad.map(o=>`<option value="${esc(o.guid)}">asendab tellimuse ${esc(o.nimi)} (${o.kogus} tk)</option>`).join('')}</select>` : '')
-        + `<button class="green" onclick="foArveTeele(this,'${esc(a.id)}')">Märgi teel</button>` : '') + `</div>`).join('')
+        + `<button class="green" onclick="foArveTeele(this,'${esc(a.id)}')">🚚 Märgi teel</button>` : '') + `</div>`).join('')
     : '<div class="sub">Portaalis arveid ei leitud.</div>') + `<div class="sub" style="margin-top:4px">Kontrollitud ${esc((j.aeg||'').slice(11,16))}</div>`;
   S.fo.arvedHtml = html; if ($('foArved')) $('foArved').innerHTML = html; }
 async function foArveTeele(b, id){ const sel = document.querySelector(`#foArved select[data-asenda="${CSS.escape(id)}"]`);

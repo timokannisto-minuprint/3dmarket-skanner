@@ -56,6 +56,15 @@ def tee(src):
     a = "'<div class=\"sub\">ei soovita (nimes pole värve)</div>'"
     assert a in js, "noSug märkus puudub"
     js = js.replace(a, "(foHS(foP(p.sku)) ? '<div class=\"sub\">ei soovita (HS-PLA)</div>' : '<div class=\"sub\">ei soovita (nimes pole värve)</div>')", 1)
+    # nuppude tekstid/ikoonid (web/nupud.json)
+    import json
+    nupud = json.load(open(os.path.join(HERE, "web", "nupud.json"), encoding="utf-8"))
+    for a, b in nupud["fil"]:
+        assert a in fil, "nupp puudub HTML-is: " + a[:60]
+        fil = fil.replace(a, b, 1)
+    for a, b in nupud["js"]:
+        assert a in js, "nupp puudub skriptis: " + a[:60]
+        js = js.replace(a, b, 1)
     teema = open(os.path.join(HERE, "web", "teema.css"), encoding="utf-8").read()
     ylevaade = open(os.path.join(HERE, "web", "ylevaade.js"), encoding="utf-8").read()
     # Ülevaade vaade (ainult veebis): nupp vaadete reale ja oma paneel
