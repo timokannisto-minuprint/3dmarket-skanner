@@ -1017,7 +1017,7 @@ const foRules = () => Object.assign({low:10, cover:30}, S.fo.seaded.reeglid || {
 const foDraft = () => { const d = S.fo.tell.find(o=>o.guid==='draft-sp'); return (d && d.read) || {}; };
 function foInc(id){ let n = 0; S.fo.tell.forEach(o=>{ if (o.staatus==='ordered') n += (o.read||{})[id] || 0; }); return n; }
 const foPerMonth = id => { const o = foO(id); return o.m12 ? ((o.m12||0)/12 + (o.m3||0)/3)/2 : 0; };
-function foNoSug(id){ const p = foP(id); if (!p || !/(dual|tri) colou?r/i.test(p.nimi) || /army/i.test(p.nimi)) return false;   // Timo: ilma värvinimedeta Dual/Tri Color – ei soovita (erand Army)
+function foNoSug(id){ const p = foP(id); if (foHS(p)) return true; if (!p || !/(dual|tri) colou?r/i.test(p.nimi) || /army/i.test(p.nimi)) return false;   // Timo: ilma värvinimedeta Dual/Tri Color – ei soovita (erand Army)
   const rest = (p.nimi.split(/colou?r/i)[1] || '').split('|')[0]; return !FO_COLW.test(rest); }
 function foGroup(id){ const p = foP(id), t = S.fo.tw.get(id); if (!p) return []; if (!t) return [p]; return p.tootja==='Professional Lab' ? [p, t] : [t, p]; }
 const foGKey = id => (foGroup(id)[0] || {sku:id}).sku;
@@ -1110,7 +1110,7 @@ function renderFoOrd(){
       const tw = pl.g.find(x=>x.sku!==p.sku), split = tw && foOn(tw.sku) ? `paar ${pl.stock}` : '';
       const auto = isPick ? pl.sug : 0, v = S.fo.edit[p.sku] != null ? S.fo.edit[p.sku] : auto;
       const sugc = foIsOut(p.sku) ? `<span class="warnt">${isPick && pl.blocked ? 'vaja ' + pl.blocked + ' tk,<br>' : ''}otsas, ei saa tellida</span>`
-        : `<span class="fdq"><button data-sd="-1">−</button><input value="${v}" data-sq${auto ? '' : ' class="z"'}><button data-sd="1">+</button></span>${v !== auto ? `<div class="sub">soovitus ${auto}</div>` : ''}${foNoSug(p.sku) ? '<div class="sub">ei soovita (nimes pole värve)</div>' : ''}${pl.plus && isPick ? `<div class="sub">${pl.plusSub ? 'PLA+ otsas, seega PLA' : 'eelistan PLA+'}</div>` : ''}`;
+        : `<span class="fdq"><button data-sd="-1">−</button><input value="${v}" data-sq${auto ? '' : ' class="z"'}><button data-sd="1">+</button></span>${v !== auto ? `<div class="sub">soovitus ${auto}</div>` : ''}${foNoSug(p.sku) ? (foHS(foP(p.sku)) ? '<div class="sub">ei soovita (HS-PLA)</div>' : '<div class="sub">ei soovita (nimes pole värve)</div>') : ''}${pl.plus && isPick ? `<div class="sub">${pl.plusSub ? 'PLA+ otsas, seega PLA' : 'eelistan PLA+'}</div>` : ''}`;
       return `<tr data-id="${esc(p.sku)}"><td class="im">${filImg(p)}</td><td><div>${esc(p.nimi)}</div><div class="sub">${esc(p.sku)}${tw && !isPick ? ' · soovitus läheb paarilisele' : ''}</div></td>
         <td class="num${n ? '' : ' sub'}">${n}${split ? `<div class="sub">${esc(split)}</div>` : ''}</td><td class="num${pl.inc ? '' : ' sub'}">${pl.inc ? '+' + pl.inc : '–'}</td>
         <td class="num sub">${pl.target ? pl.min + ' / ' + pl.target + (pl.manual ? '*' : '') : '–'}</td><td class="num sub">${pm ? (pm < 1 ? pm.toFixed(1) : Math.round(pm)) : '–'}</td>
@@ -1428,6 +1428,9 @@ renderFoOrd = function(){ _renderFoOrd0();
   document.querySelectorAll('#foList tr[data-id]:not(.vrow)').forEach(tr=>{ const d = foDisc(tr.dataset.id), td = tr.children[6];
     if (td && d >= 1) td.insertAdjacentHTML('beforeend', `<div class="fodisc">−${Math.round(d)}%</div>`); });
 };
+
+/* ---------- HS-PLA ei lähe tellimissoovitustesse (Timo 03.12) */
+function foHS(p){ return !!p && /\bHS-PLA\b|\bPLA\+? (matte )?high[- ]speed/i.test((p.nimi || '') + ' ' + (p.sari || '')); }
 
 document.addEventListener('keydown', e=>{ if (e.key==='Escape'){ closeModal(); } });
 function setMode(){}

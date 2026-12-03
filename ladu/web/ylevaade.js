@@ -127,3 +127,6 @@ renderFoOrd = function(){ _renderFoOrd0();
   document.querySelectorAll('#foList tr[data-id]:not(.vrow)').forEach(tr=>{ const d = foDisc(tr.dataset.id), td = tr.children[6];
     if (td && d >= 1) td.insertAdjacentHTML('beforeend', `<div class="fodisc">−${Math.round(d)}%</div>`); });
 };
+
+/* ---------- HS-PLA ei lähe tellimissoovitustesse (Timo 03.12) */
+function foHS(p){ return !!p && /\bHS-PLA\b|\bPLA\+? (matte )?high[- ]speed/i.test((p.nimi || '') + ' ' + (p.sari || '')); }

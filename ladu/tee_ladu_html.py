@@ -49,6 +49,13 @@ def tee(src):
     a = "puudu:j.failid_puudu||[],"
     assert a in js
     js = js.replace(a, a + " hUuenevad:j.hinnad_uuenevad, hViga:j.hinnad_viga||'',", 1)
+    # Timo 03.12: HS-PLA-d (PLA High Speed) üldiselt ei kasuta – ei soovita tellida (käsitsi lisada saab)
+    a = "function foNoSug(id){ const p = foP(id); "
+    assert a in js
+    js = js.replace(a, a + "if (foHS(p)) return true; ", 1)
+    a = "'<div class=\"sub\">ei soovita (nimes pole värve)</div>'"
+    assert a in js, "noSug märkus puudub"
+    js = js.replace(a, "(foHS(foP(p.sku)) ? '<div class=\"sub\">ei soovita (HS-PLA)</div>' : '<div class=\"sub\">ei soovita (nimes pole värve)</div>')", 1)
     teema = open(os.path.join(HERE, "web", "teema.css"), encoding="utf-8").read()
     ylevaade = open(os.path.join(HERE, "web", "ylevaade.js"), encoding="utf-8").read()
     # Ülevaade vaade (ainult veebis): nupp vaadete reale ja oma paneel
