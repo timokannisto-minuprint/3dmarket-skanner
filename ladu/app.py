@@ -706,7 +706,7 @@ if __name__ == "__main__":
     try:
         from waitress import serve
         print(f"ladu.3dmarket.ee v{VERSION} kuulab {host}:{port} (waitress), andmed {ANDMED}")
-        serve(app, host=host, port=port, threads=8)
+        serve(app, host=host, port=port, threads=16)
     except ImportError:
         print(f"ladu.3dmarket.ee v{VERSION} kuulab {host}:{port} (Flask), andmed {ANDMED}")
         app.run(host=host, port=port, threaded=True)

@@ -76,7 +76,11 @@ renderFoCart = function(){
     <span>Ladu paneb read koos kogustega portaali ostukorvi. Seal vaatad üle ja vajutad <b>Order</b>. Siis vajuta siin „Kinnita tellimus“, et kaup läheks teele.</span></div>`;
 };
 async function foSpKorvi(b, ikka, guid){
-  b.disabled = true; const t0 = b.textContent; b.textContent = 'Saadan portaali…';
+  const o = guid ? (S.fo.tell || []).find(x => x.guid === guid) : null, read = o ? (o.read || {}) : foDraft();
+  const n = Object.keys(read).length, alg = Date.now();
+  b.disabled = true; const t0 = b.textContent;
+  const tick = () => { b.textContent = `Saadan ${n} rida portaali… ${Math.round((Date.now() - alg) / 1000)} s (kulub ~${Math.max(5, Math.round(n * 0.7))} s)`; };
+  tick(); const iv = setInterval(tick, 1000);
   try {
     const j = await api('/api/filament/sp_korvi', {json:{ikka: !!ikka, guid: guid || ''}});
     if (j.korv_tais) {
@@ -84,19 +88,19 @@ async function foSpKorvi(b, ikka, guid){
         <p>Kui lisan read juurde, võivad mõned kogused minna topelt. Soovitan korvi portaalis enne üle vaadata või tühjendada.</p>
         <p style="display:flex;gap:8px;flex-wrap:wrap"><a class="btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava ostukorv →</a>
         <button onclick="closeModal();foSpKorvi(this,true,'${esc(guid || '')}')">Lisa ikkagi juurde</button></p>`;
-      $('modal').classList.add('open'); b.disabled = false; b.textContent = t0; return;
+      $('modal').classList.add('open'); clearInterval(iv); b.disabled = false; b.textContent = t0; return;
     }
     const lisa = [];
     if (j.korv_enne) lisa.push(`Korvis oli juba enne ${j.korv_enne} rida, lisasin need juurde.`);
     if (j.puudu.length) lisa.push(`Portaali koodi pole, lisa käsitsi: ${j.puudu.map(ylNimi).join(', ')}`);
     if (j.vead.length) lisa.push(`Vead: ${j.vead.join('; ')}`);
-    $('mbox').innerHTML = `<h2>Ostukorv täidetud</h2><p>Portaali korvi läks <b>${j.lisatud}</b> rida (${j.rulle} tk).</p>
+    $('mbox').innerHTML = `<h2>✅ Valmis: kõik read on Smartprinti korvis</h2><p>Portaali korvi läks <b>${j.lisatud}</b> rida (${j.rulle} tk), aega kulus ${Math.round((Date.now() - alg) / 1000)} s.</p>
       ${lisa.map(x => `<p class="hint">${esc(x)}</p>`).join('')}
       <p><a class="green btnlink" href="${esc(j.link)}" target="_blank" rel="noopener">Ava Smartprinti ostukorv →</a></p>
       <p class="hint">${guid ? 'Tellimus on laos juba teel. Vajuta portaalis Order.' : 'Kui oled portaalis tellimuse esitanud, vajuta siin „Kinnita tellimus“.'}</p>`;
     $('modal').classList.add('open');
   } catch(e){ toast(e.message, true); }
-  b.disabled = false; b.textContent = t0;
+  clearInterval(iv); b.disabled = false; b.textContent = t0;
 }
 
 /* ---------- Tellimine: sorteerimine (soodustus, hind, laoseis) */
