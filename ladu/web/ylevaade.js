@@ -123,10 +123,22 @@ async function foHinnad(b){
 }
 const _renderFoOrd0 = renderFoOrd;
 renderFoOrd = function(){ _renderFoOrd0();
-  if (!S.fo.sort) return;
-  document.querySelectorAll('#foList tr[data-id]:not(.vrow)').forEach(tr=>{ const d = foDisc(tr.dataset.id), td = tr.children[6];
+  const dl = foDraft(); setTimeout(filKorvMargid, 0);
+  document.querySelectorAll('#foList tr[data-id]:not(.vrow)').forEach(tr=>{
+    const q = dl[tr.dataset.id] || 0, ls = tr.children[2];   // Timo 03.12: laoseisu juures näha, mitu on juba avatud tellimuses
+    if (ls && q) ls.insertAdjacentHTML('beforeend', `<div class="fokorv" title="Juba avatud tellimuses (veel tellimata)">🛒 +${q} tellimuses</div>`);
+    if (!S.fo.sort) return;
+    const d = foDisc(tr.dataset.id), td = tr.children[6];
     if (td && d >= 1) td.insertAdjacentHTML('beforeend', `<div class="fodisc">−${Math.round(d)}%</div>`); });
 };
 
 /* ---------- HS-PLA ei lähe tellimissoovitustesse (Timo 03.12) */
 function foHS(p){ return !!p && /\bHS-PLA\b|\bPLA\+? (matte )?high[- ]speed/i.test((p.nimi || '') + ' ' + (p.sari || '')); }
+/* Laoseisu vaates: mitu tk on juba avatud (veel tellimata) tellimuses */
+function filKorvMargid(){
+  if (!S.fo || !S.fo.loaded) return; const dl = foDraft();
+  document.querySelectorAll('#filBody tr[data-sku]').forEach(tr=>{ const q = dl[tr.dataset.sku] || 0, td = tr.children[4];
+    const old = td && td.querySelector('.fokorv'); if (old && old.dataset.q == q) return; if (old) old.remove();
+    if (td && q) td.insertAdjacentHTML('beforeend', `<div class="fokorv" data-q="${q}" title="Juba avatud tellimuses (veel tellimata)">🛒 +${q}</div>`); });
+}
+try { new MutationObserver(filKorvMargid).observe($('filBody'), {childList: true}); } catch(e){}
