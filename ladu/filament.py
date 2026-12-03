@@ -639,12 +639,33 @@ def filament_sp_korvi():
     lisatud, puudu, vead = [], [], []
     for sku, q in read.items():
         tid = (kat.get(sku) or {}).get("tid") or (ton.get(sku) or {}).get("pid") or ""
-        if not tid:
-            puudu.append(sku)
-            continue
         try:
+            if not tid:   # kataloogis pole portaali koodi: otsi portaalist SKU järgi
+                t = s.get(SP_B2B + "/products/", params={"s": sku}, timeout=60).text
+                for body in t.split('<td class="product-image">')[1:]:
+                    hm = re.search(r'href="([^"]+\.html)"', body)
+                    if hm and hm.group(1).split("/")[-1].lower().startswith(sku.lower() + "-"):
+                        im = re.search(r'data-id="(\d{4,})"', body)   # lisamise nupu id (laost otsas → puudub)
+                        tid = im.group(1) if im else ""
+                        if not tid:
+                            nx = re.search(r"next delivery:\s*(?:<br/>)?\s*([\d-]+)", body)
+                            vead.append(f"{sku}: portaalis laost otsas" + (f" (järgmine tarne {nx.group(1)})" if nx else ""))
+                        break
+                else:
+                    puudu.append(sku)
+                if not tid:
+                    continue
             x = s.post(SP_B2B + "/Cart/AddJ", data={"id": tid, "q": int(q), "parameter": ""}, timeout=60)
-            (lisatud if x.ok else vead).append(sku if x.ok else f"{sku}: HTTP {x.status_code}")
+            msg = ""
+            try:
+                d = x.json()
+                msg = ((d[0] if isinstance(d, list) and d else d) or {}).get("Message") or ""
+            except ValueError:
+                pass
+            if x.ok and (not msg or "updated" in msg.lower()):
+                lisatud.append(sku)
+            else:
+                vead.append(f"{sku}: {msg or 'HTTP %s' % x.status_code}")
         except Exception as e:
             vead.append(f"{sku}: {e}")
     # Portaal seob ostukorvi brauseri küpsisega (CartId), mitte kontoga: Timo brauser ei näe ladu korvi.
