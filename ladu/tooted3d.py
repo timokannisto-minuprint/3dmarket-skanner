@@ -60,6 +60,10 @@ def schema(c):
         c.execute("ALTER TABLE toode3d ADD COLUMN kategooriad TEXT")
     except Exception:
         pass
+    try:   # esile tõstetud toode (Timo 05.12): poes eespool / avalehel
+        c.execute("ALTER TABLE toode3d ADD COLUMN esile INTEGER DEFAULT 0")
+    except Exception:
+        pass
 
 
 def _kaust():
@@ -88,7 +92,7 @@ def _rida(r):
     d["kategooriad"] = _json(d.get("kategooriad"), []) or ([d["kategooria"]] if d.get("kategooria") else [])
     for k, v in (("variandid", []), ("pildid", []), ("sildid", [])):
         d[k] = _json(d.get(k), v)
-    d["myygil"], d["peidus"] = bool(d["myygil"]), bool(d["peidus"])
+    d["myygil"], d["peidus"], d["esile"] = bool(d["myygil"]), bool(d["peidus"]), bool(d.get("esile"))
     return d
 
 
@@ -153,7 +157,7 @@ def salvesta():
              kategooriad=json.dumps(kats, ensure_ascii=False),
              sildid=json.dumps([s.strip() for s in (j.get("sildid") or []) if str(s).strip()], ensure_ascii=False),
              hind=_hind(j.get("hind") or 0), tavahind=_hind(j.get("tavahind"), "tavahind", True), laos=_int_voi_none(j.get("laos")),
-             myygil=1 if j.get("myygil", True) else 0, peidus=1 if j.get("peidus") else 0,
+             myygil=1 if j.get("myygil", True) else 0, peidus=1 if j.get("peidus") else 0, esile=1 if j.get("esile") else 0,
              variandid=json.dumps(variandid, ensure_ascii=False), pildid=json.dumps(pildid, ensure_ascii=False), muudetud=_aeg())
     if v["tavahind"] is not None and v["tavahind"] <= v["hind"]:
         v["tavahind"] = None   # tavahind on ainult soodushinna näitamiseks
@@ -304,6 +308,16 @@ def pilt_kustuta(tid):
     return S["ok"](pildid=pildid, pildi_urlid=[_pildi_url(x) for x in pildid])
 
 
+@bp.post("/api/tooted3d/<int:tid>/esile")
+def esile(tid):
+    """Esiletõstmine sisse/välja: {"esile": true|false}."""
+    v = 1 if (request.get_json(silent=True) or {}).get("esile") else 0
+    with S["db"]() as c:
+        if not c.execute("UPDATE toode3d SET esile=?, muudetud=? WHERE id=?", (v, _aeg(), tid)).rowcount:
+            abort(404, "Toodet ei leitud.")
+    return S["ok"](esile=bool(v))
+
+
 @bp.post("/api/tooted3d/<int:tid>/laoseis")
 def laoseis(tid):
     """Kiire laoseisu muutus: {"muutus": +1|-1, "variant": idx?} või {"laos": N|null, "variant": idx?}."""
@@ -420,7 +434,7 @@ def pilt(nimi):
 def pood_tooted():
     """E-poe kuju (sama mis poe data/printed.json + sku): ainult nähtavad tooted."""
     with S["db"]() as c:
-        rows = [_rida(r) for r in c.execute("SELECT * FROM toode3d WHERE peidus=0 ORDER BY id")]
+        rows = [_rida(r) for r in c.execute("SELECT * FROM toode3d WHERE peidus=0 ORDER BY esile DESC, id")]
     out = []
     for t in rows:
         vs = [{"label": v["nimi"], "price": v["hind"], "stock": v["laos"], "inStock": _saadaval(v["laos"], t["myygil"]),
@@ -429,7 +443,7 @@ def pood_tooted():
         out.append({"id": f"p{t['voog_id']}" if t["voog_id"] else t["sku"], "sku": t["sku"], "voogId": t["voog_id"], "slug": t["slug"],
                     "name": t["nimi"], "category": (t["kategooriad"] or kategooriad()[-1:] or ["Muu"])[0], "categories": t["kategooriad"] or kategooriad()[-1:], "tags": t["sildid"], "price": t["hind"] or min(hinnad),
                     "regularPrice": t["tavahind"], "priceMax": max(hinnad) if max(hinnad) > min(hinnad) else None, "stock": t["laos"],
-                    "inStock": _saadaval(t["laos"], t["myygil"]) if not vs else any(v["inStock"] for v in vs), "variants": vs,
+                    "inStock": _saadaval(t["laos"], t["myygil"]) if not vs else any(v["inStock"] for v in vs), "variants": vs, "featured": t["esile"],
                     "images": [_pildi_url(p, True) for p in t["pildid"]], "description": t["kirjeldus"], "updated": t["muudetud"]})
     return out
 

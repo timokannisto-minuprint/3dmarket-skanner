@@ -80,6 +80,11 @@ main{min-width:0}
 .badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
 .badge.hid{background:#3b4441;color:#fff;border-color:transparent}
 .badge.out{background:var(--accent);color:#fff;border-color:transparent}
+.badge.feat{background:#7c3aed;color:#fff;border-color:transparent}
+.card .star{position:absolute;bottom:8px;right:8px;padding:2px 8px;font-size:15px;line-height:1.3;background:color-mix(in srgb,var(--panel) 92%,transparent);opacity:0;transition:opacity .15s}
+.card:hover .star,.card .star.on{opacity:1}
+.card .star.on{background:#7c3aed;border-color:#7c3aed;color:#fff}
+@media (hover:none){.card .star{opacity:1}}
 .badge.sale{background:#f5b700;color:#2a2000;border-color:transparent}
 .card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
 .card .nm{font-weight:600;line-height:1.3}
@@ -209,6 +214,7 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
         <div style="display:flex;gap:18px;flex-wrap:wrap">
           <label class="cb"><input type="checkbox" id="f_myygil"> Saab osta</label>
           <label class="cb"><input type="checkbox" id="f_peidus"> Peida poest</label>
+          <label class="cb"><input type="checkbox" id="f_esile"> ⭐ Tõsta esile (poes eespool)</label>
         </div>
       </div>
       <div class="box">
@@ -249,6 +255,7 @@ const NAH = [   // vasaku menüü "Näita" filtrid: [võti, nimi, tingimus]
   ['peidus', 'Peidetud', t => t.peidus],
   ['otsas', 'Ei saa osta / otsas', t => !saadaval(t)],
   ['vahe', 'Vähe laos (0–1)', t => { const [n, j] = laos(t); return j && n <= 1; }],
+  ['esile', '⭐ Esile tõstetud', t => t.esile],
   ['soodus', 'Soodushinnaga', t => !!t.tavahind],
   ['var', 'Variantidega', t => t.variandid.length > 0],
   ['pildita', 'Pildita', t => !t.pildid.length],
@@ -325,12 +332,13 @@ function render(){
 
 function kaart(t){
   const [n, jalg] = laos(t), ok = saadaval(t), img = t.pildi_urlid[0];
-  const b = [t.peidus ? '<span class="badge hid">Peidus</span>' : '', !ok ? '<span class="badge out">Ei saa osta</span>' : '', t.tavahind ? '<span class="badge sale">Soodus</span>' : ''].join('');
+  const b = [t.esile ? '<span class="badge feat">⭐ Esile</span>' : '', t.peidus ? '<span class="badge hid">Peidus</span>' : '', !ok ? '<span class="badge out">Ei saa osta</span>' : '', t.tavahind ? '<span class="badge sale">Soodus</span>' : ''].join('');
   const st = t.variandid.length ? `<span class="stock">${t.variandid.length} varianti${jalg ? ` · <b>${n}</b> tk` : ''}</span>`
     : t.laos == null ? '<span class="stock">ei jälgi</span>'
     : `<span class="stock" onclick="event.stopPropagation()"><button onclick="kiire(${t.id},-1)">−</button><b>${n}</b><button onclick="kiire(${t.id},1)">+</button></span>`;
   return `<div class="card" onclick="ava(${t.id})"><div class="img" style="${img ? `background-image:url('${esc(img)}')` : ''}">${img ? '' : '<div class="noimg">🖼️</div>'}<div class="badges">${b}</div>
-    <button class="del" title="Kustuta toode" onclick="event.stopPropagation();kaartKustuta(this,${t.id})">🗑</button></div>
+    <button class="del" title="Kustuta toode" onclick="event.stopPropagation();kaartKustuta(this,${t.id})">🗑</button>
+    <button class="star${t.esile ? ' on' : ''}" title="${t.esile ? 'Eemalda esiletõstmine' : 'Tõsta esile'}" onclick="event.stopPropagation();esile(${t.id})">⭐</button></div>
     <div class="bd"><div class="nm">${esc(t.nimi)}</div><div class="ct">${esc(t.kategooriad.join(' · ') || '—')}</div><div class="ft"><span class="price">${hind(t)}</span>${st}</div></div></div>`;
 }
 
@@ -374,6 +382,12 @@ function katKustuta(b, i){
   b.disabled = true;
 }
 
+async function esile(id){
+  const t = D.tooted.find(x => x.id === id);
+  try { const j = await api(`/api/tooted3d/${id}/esile`, {json: {esile: !t.esile}}); t.esile = j.esile; render(); toast(j.esile ? 'Toode tõstetud esile' : 'Esiletõstmine eemaldatud'); }
+  catch(e){ toast(e.message, true); }
+}
+
 async function kiire(id, m){
   try { const j = await api(`/api/tooted3d/${id}/laoseis`, {json: {muutus: m}}); D.tooted.find(t => t.id === id).laos = j.laos; render(); }
   catch(e){ toast(e.message, true); }
@@ -388,12 +402,12 @@ async function pildidAlla(b){ b.disabled = true; try { await api('/api/tooted3d/
 /* ---------- muutmine */
 function ava(id){
   const t = id ? D.tooted.find(x => x.id === id) : null;
-  E = t ? JSON.parse(JSON.stringify(t)) : {id: null, nimi: '', kirjeldus: '', kategooriad: [D.kat || D.kategooriad[0]].filter(Boolean), sildid: [], hind: '', tavahind: null, laos: null, myygil: true, peidus: false, variandid: [], pildid: [], pildi_urlid: []};
+  E = t ? JSON.parse(JSON.stringify(t)) : {id: null, nimi: '', kirjeldus: '', kategooriad: [D.kat || D.kategooriad[0]].filter(Boolean), sildid: [], hind: '', tavahind: null, laos: null, myygil: true, peidus: false, esile: false, variandid: [], pildid: [], pildi_urlid: []};
   $('ptitle').textContent = t ? t.nimi : 'Uus toode';
   renderKats();
   $('f_nimi').value = E.nimi; $('f_hind').value = E.hind === '' ? '' : Number(E.hind).toFixed(2);
   $('f_tavahind').value = E.tavahind ?? ''; $('f_laos').value = E.laos ?? '';
-  $('f_myygil').checked = E.myygil; $('f_peidus').checked = E.peidus;
+  $('f_myygil').checked = E.myygil; $('f_peidus').checked = E.peidus; $('f_esile').checked = !!E.esile;
   $('f_kirjeldus').value = E.kirjeldus; $('f_sildid').value = E.sildid.join(', ');
   $('bDel').style.display = t ? '' : 'none'; $('bDel').classList.remove('sure'); $('bDel').textContent = '🗑 Kustuta toode';
   renderVariandid(); renderPildid();
@@ -454,7 +468,7 @@ function syncList(){ const t = D.tooted.find(x => x.id === E.id); if (t){ t.pild
 async function salvesta(){
   const b = $('bSave'); b.disabled = true;
   const body = {id: E.id, nimi: $('f_nimi').value, kategooriad: E.kategooriad, hind: $('f_hind').value || 0,
-    tavahind: $('f_tavahind').value, laos: $('f_laos').value, myygil: $('f_myygil').checked, peidus: $('f_peidus').checked,
+    tavahind: $('f_tavahind').value, laos: $('f_laos').value, myygil: $('f_myygil').checked, peidus: $('f_peidus').checked, esile: $('f_esile').checked,
     kirjeldus: $('f_kirjeldus').value, sildid: $('f_sildid').value.split(','), variandid: E.variandid, pildid: E.pildid};
   try {
     const j = await api('/api/tooted3d', {json: body}), uus = !E.id;
