@@ -47,6 +47,17 @@ textarea{min-height:120px;resize:vertical}
 .nav a.on{background:rgba(47,179,159,.16);color:#7fe0cf;font-weight:600}
 .nav .ic{width:20px;text-align:center}
 .navh{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-muted);margin:18px 12px 6px}
+.side{overflow:auto}
+.sub{display:flex;flex-direction:column;gap:1px;margin:2px 0 4px 18px;padding-left:10px;border-left:1px solid rgba(255,255,255,.08)}
+.sub button{display:flex;align-items:center;gap:8px;width:100%;text-align:left;border:0;background:transparent;color:var(--side-ink);padding:6px 10px;border-radius:8px;font-size:13px}
+.sub button:hover{background:rgba(255,255,255,.06)}
+.sub button.on{background:rgba(47,179,159,.16);color:#7fe0cf;font-weight:600}
+.sub button .n{margin-left:auto;font-size:11px;color:var(--side-muted);font-weight:500}
+.sub button.on .n{color:#7fe0cf}
+.sub .subh{font-size:10px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-muted);margin:10px 10px 3px}
+.sub button.muuda{color:var(--side-muted);font-size:12px}
+.mobonly,.cats.mobonly{display:none}
+.price{white-space:nowrap}
 main{min-width:0}
 .head{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 22px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .head h1{font-size:19px;letter-spacing:-.02em;margin:0 8px 0 0}
@@ -127,7 +138,8 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
 @media (max-width:800px){
   .app{grid-template-columns:1fr}
   .side{position:static;height:auto;padding:4px 12px 8px}
-  .side .navh,.side .nav a:not(.on):not(.home){display:none}
+  .side .navh,.side .nav a:not(.on):not(.home),.sub{display:none}
+  .mobonly,.cats.mobonly{display:flex}select.mobonly{display:block}
   .side .nav{flex-direction:row;flex-wrap:wrap}
   .brand{padding:10px 4px}
   .head{padding:12px 16px}.head .q{max-width:none;order:5;flex-basis:100%}
@@ -143,7 +155,8 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
     <nav class="nav">
       <a class="home" href="/"><span class="ic">🧵</span>Filamendid</a>
       <div class="navh">Muud tooted</div>
-      <a class="on" href="/tooted"><span class="ic">🖨️</span>3D-tooted</a>
+      <a class="on" href="/tooted" onclick="event.preventDefault();D.kat='';D.nah='';render()"><span class="ic">🖨️</span>3D-tooted</a>
+      <div class="sub" id="sideSub"></div>
       <div class="navh">Tööriistad</div>
       <a href="/seaded"><span class="ic">⚙</span>Seaded</a>
       <a href="/logout"><span class="ic">↩</span>Logi välja</a>
@@ -153,14 +166,11 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
     <div class="head">
       <h1>🖨️ 3D-tooted</h1>
       <input class="q" id="q" type="search" placeholder="Otsi nime või kirjelduse järgi…" oninput="render()">
-      <select id="nah" style="width:auto" onchange="render()">
-        <option value="">Kõik</option><option value="nahtav">Poes nähtavad</option><option value="peidus">Peidetud</option>
-        <option value="otsas">Otsas / ei saa osta</option><option value="voog">Pildid veel Voogis</option>
-      </select>
+      <select id="nah" class="mobonly" style="width:auto" onchange="D.nah=this.value;render()"></select>
       <span class="sp"></span>
       <button class="green" onclick="ava(null)">➕ Lisa toode</button>
     </div>
-    <div class="cats" id="cats"></div>
+    <div class="cats mobonly" id="cats"></div>
     <div class="bar" id="bar"></div>
     <div class="grid" id="grid"></div>
   </main>
@@ -232,7 +242,18 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
 const $ = id => document.getElementById(id);
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const eur = v => (v == null || v === '') ? '' : Number(v).toFixed(2).replace('.', ',') + ' €';
-const D = {tooted: [], kategooriad: [], kat: '', alla: {}, imporditav: false};
+const D = {tooted: [], kategooriad: [], kat: '', nah: '', alla: {}, imporditav: false};
+const NAH = [   // vasaku menüü "Näita" filtrid: [võti, nimi, tingimus]
+  ['', 'Kõik tooted', t => true],
+  ['nahtav', 'Poes nähtavad', t => !t.peidus],
+  ['peidus', 'Peidetud', t => t.peidus],
+  ['otsas', 'Ei saa osta / otsas', t => !saadaval(t)],
+  ['vahe', 'Vähe laos (0–1)', t => { const [n, j] = laos(t); return j && n <= 1; }],
+  ['soodus', 'Soodushinnaga', t => !!t.tavahind],
+  ['var', 'Variantidega', t => t.variandid.length > 0],
+  ['pildita', 'Pildita', t => !t.pildid.length],
+  ['voog', 'Pildid veel Voogis', t => t.pildid.some(p => p.startsWith('http'))],
+];
 let E = null;   // muudetav toode
 
 async function api(url, opt = {}){
@@ -269,10 +290,10 @@ function hind(t){
 }
 
 function filtreeritud(){
-  const q = $('q').value.trim().toLowerCase(), n = $('nah').value;
+  const q = $('q').value.trim().toLowerCase(), f = (NAH.find(x => x[0] === D.nah) || NAH[0])[2];
   return D.tooted.filter(t => (!D.kat || t.kategooriad.includes(D.kat))
     && (!q || (t.nimi + ' ' + t.kirjeldus + ' ' + t.sildid.join(' ') + ' ' + t.sku).toLowerCase().includes(q))
-    && (!n || (n === 'nahtav' ? !t.peidus : n === 'peidus' ? t.peidus : n === 'otsas' ? !saadaval(t) : t.pildid.some(p => p.startsWith('http')))));
+    && f(t));
 }
 
 function render(){
@@ -281,6 +302,16 @@ function render(){
   $('cats').innerHTML = `<button class="${D.kat ? '' : 'on'}" onclick="D.kat='';render()">Kõik<span class="n">${D.tooted.length}</span></button>`
     + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${esc(JSON.stringify(k))};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('')
     + `<button class="katb" onclick="katAva()">⚙ Kategooriad</button>`;
+  const J = x => esc(JSON.stringify(x));
+  $('sideSub').innerHTML = '<div class="subh">Kategooriad</div>'
+    + `<button class="${D.kat ? '' : 'on'}" onclick="D.kat='';render()">Kõik<span class="n">${D.tooted.length}</span></button>`
+    + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${J(k)};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('')
+    + '<button class="muuda" onclick="katAva()">⚙ Muuda kategooriaid</button>'
+    + '<div class="subh">Näita</div>'
+    + NAH.map(([v, nm, f]) => `<button class="${D.nah === v ? 'on' : ''}" onclick="D.nah=${J(v)};render()">${nm}<span class="n">${v ? D.tooted.filter(f).length : ''}</span></button>`).join('');
+  $('nah').innerHTML = NAH.map(([v, nm]) => `<option value="${v}"${D.nah === v ? ' selected' : ''}>${nm}</option>`).join('');
+  const pea = [D.kat, D.nah && NAH.find(x => x[0] === D.nah)[1]].filter(Boolean).join(' · ');
+  document.querySelector('.head h1').innerHTML = '🖨️ 3D-tooted' + (pea ? ` <span style="font-weight:500;color:var(--muted);font-size:15px">· ${esc(pea)}</span>` : '');
   const bar = [];
   if (!D.tooted.length && D.imporditav)
     bar.push(`<div class="note"><span>Siin pole veel ühtegi 3D-toodet. Praeguses Voogi poes on <b>186 prinditud toodet</b>. Toon need koos piltide, hindade, variantide ja laoseisuga siia?</span><button class="green" onclick="impordi(this)">⬇ Too Voogi tooted üle</button></div>`);
