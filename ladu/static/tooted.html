@@ -81,6 +81,10 @@ main{min-width:0}
 .stock b{min-width:22px;text-align:center;color:var(--ink)}
 .empty{padding:60px 22px;text-align:center;color:var(--muted)}
 .cats .katb{border-style:dashed;color:var(--ok)}
+.katv{display:flex;flex-wrap:wrap;gap:6px}
+.katv label{display:flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:4px 12px;cursor:pointer;font-size:13px;color:var(--ink);font-weight:500;user-select:none}
+.katv label.on{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.katv input{display:none}
 .card .del{position:absolute;top:8px;right:8px;padding:2px 8px;font-size:13px;background:color-mix(in srgb,var(--panel) 92%,transparent);opacity:0;transition:opacity .15s}
 .card:hover .del,.card .del.sure{opacity:1}
 .card .del.sure{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
@@ -186,11 +190,12 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
       <div class="box">
         <label class="f">Nimi<input id="f_nimi" placeholder="nt Kass draakoni kostüümis, flexi"></label>
         <div class="row">
-          <label class="f">Kategooria<select id="f_kategooria"></select></label>
-          <label class="f">Hind € (km-ga)<input id="f_hind" inputmode="decimal" placeholder="0.00"></label>
+                    <label class="f">Hind € (km-ga)<input id="f_hind" inputmode="decimal" placeholder="0.00"></label>
           <label class="f">Tavahind € <span class="h">(kui on soodus)</span><input id="f_tavahind" inputmode="decimal" placeholder="—"></label>
           <label class="f">Laos tk <span class="h">(tühi = ei jälgi)</span><input id="f_laos" inputmode="numeric" placeholder="ei jälgi"></label>
         </div>
+        <div class="f" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);font-weight:500">Kategooriad <span style="font-weight:400">(vali üks või mitu, esimene märgitu on põhikategooria)</span>
+          <div class="katv" id="f_kats"></div></div>
         <div style="display:flex;gap:18px;flex-wrap:wrap">
           <label class="cb"><input type="checkbox" id="f_myygil"> Saab osta</label>
           <label class="cb"><input type="checkbox" id="f_peidus"> Peida poest</label>
@@ -265,13 +270,13 @@ function hind(t){
 
 function filtreeritud(){
   const q = $('q').value.trim().toLowerCase(), n = $('nah').value;
-  return D.tooted.filter(t => (!D.kat || t.kategooria === D.kat)
+  return D.tooted.filter(t => (!D.kat || t.kategooriad.includes(D.kat))
     && (!q || (t.nimi + ' ' + t.kirjeldus + ' ' + t.sildid.join(' ') + ' ' + t.sku).toLowerCase().includes(q))
     && (!n || (n === 'nahtav' ? !t.peidus : n === 'peidus' ? t.peidus : n === 'otsas' ? !saadaval(t) : t.pildid.some(p => p.startsWith('http')))));
 }
 
 function render(){
-  const cnt = {}; D.tooted.forEach(t => cnt[t.kategooria] = (cnt[t.kategooria] || 0) + 1);
+  const cnt = {}; D.tooted.forEach(t => t.kategooriad.forEach(k => cnt[k] = (cnt[k] || 0) + 1));
   const kats = [...D.kategooriad, ...Object.keys(cnt).filter(k => k && !D.kategooriad.includes(k))];
   $('cats').innerHTML = `<button class="${D.kat ? '' : 'on'}" onclick="D.kat='';render()">Kõik<span class="n">${D.tooted.length}</span></button>`
     + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${esc(JSON.stringify(k))};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('')
@@ -295,7 +300,7 @@ function kaart(t){
     : `<span class="stock" onclick="event.stopPropagation()"><button onclick="kiire(${t.id},-1)">−</button><b>${n}</b><button onclick="kiire(${t.id},1)">+</button></span>`;
   return `<div class="card" onclick="ava(${t.id})"><div class="img" style="${img ? `background-image:url('${esc(img)}')` : ''}">${img ? '' : '<div class="noimg">🖼️</div>'}<div class="badges">${b}</div>
     <button class="del" title="Kustuta toode" onclick="event.stopPropagation();kaartKustuta(this,${t.id})">🗑</button></div>
-    <div class="bd"><div class="nm">${esc(t.nimi)}</div><div class="ct">${esc(t.kategooria || '—')}</div><div class="ft"><span class="price">${hind(t)}</span>${st}</div></div></div>`;
+    <div class="bd"><div class="nm">${esc(t.nimi)}</div><div class="ct">${esc(t.kategooriad.join(' · ') || '—')}</div><div class="ft"><span class="price">${hind(t)}</span>${st}</div></div></div>`;
 }
 
 async function kaartKustuta(b, id){
@@ -309,7 +314,7 @@ async function kaartKustuta(b, id){
 function katAva(){ katRender(); $('kd').classList.add('open'); setTimeout(() => $('kNew').focus(), 50); }
 function katSulge(){ $('kd').classList.remove('open'); }
 function katRender(){
-  const cnt = {}; D.tooted.forEach(t => cnt[t.kategooria] = (cnt[t.kategooria] || 0) + 1);
+  const cnt = {}; D.tooted.forEach(t => t.kategooriad.forEach(k => cnt[k] = (cnt[k] || 0) + 1));
   const k = D.kategooriad;
   $('kl').innerHTML = k.map((n, i) => `<div class="kr">
       <span style="display:flex;gap:2px"><button class="small ghost" ${i ? '' : 'disabled'} onclick="katLiiguta(${i},-1)">▲</button><button class="small ghost" ${i < k.length - 1 ? '' : 'disabled'} onclick="katLiiguta(${i},1)">▼</button></span>
@@ -326,13 +331,13 @@ async function katLisa(){ const n = $('kNew').value.trim(); if (!n) return; if (
 function katNimi(i, uus){ const vana = D.kategooriad[i]; uus = uus.trim(); if (!uus || uus === vana) return; if (D.kat === vana) D.kat = uus; katPost({vana, uus}, 'Nimi muudetud'); }
 function katLiiguta(i, d){ const k = [...D.kategooriad]; [k[i], k[i + d]] = [k[i + d], k[i]]; katPost({jarjekord: k}); }
 function katKustuta(b, i){
-  const n = D.kategooriad[i], arv = D.tooted.filter(t => t.kategooria === n).length, teised = D.kategooriad.filter(x => x !== n);
+  const n = D.kategooriad[i], arv = D.tooted.filter(t => t.kategooriad.length === 1 && t.kategooriad[0] === n).length, teised = D.kategooriad.filter(x => x !== n);
   const row = b.parentNode;
   if (!arv){
     if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Kindel?'; return; }
     if (D.kat === n) D.kat = ''; katPost({kustuta: n}, `Kategooria „${n}“ kustutatud`); return;
   }
-  row.insertAdjacentHTML('afterend', `<div class="note" style="margin:0 0 4px">Kategoorias on ${arv} toodet. Vii need: <select style="width:auto">${teised.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+  row.insertAdjacentHTML('afterend', `<div class="note" style="margin:0 0 4px">${arv} toodet on ainult selles kategoorias. Vii need: <select style="width:auto">${teised.map(x => `<option>${esc(x)}</option>`).join('')}</select>
     <button class="danger sure small" onclick="if(D.kat===${esc(JSON.stringify(n))})D.kat='';katPost({kustuta:${esc(JSON.stringify(n))},vii:this.previousElementSibling.value},'Kategooria kustutatud')">Kustuta ja vii üle</button>
     <button class="small" onclick="katRender()">Loobu</button></div>`);
   b.disabled = true;
@@ -352,10 +357,9 @@ async function pildidAlla(b){ b.disabled = true; try { await api('/api/tooted3d/
 /* ---------- muutmine */
 function ava(id){
   const t = id ? D.tooted.find(x => x.id === id) : null;
-  E = t ? JSON.parse(JSON.stringify(t)) : {id: null, nimi: '', kirjeldus: '', kategooria: D.kat || D.kategooriad[0], sildid: [], hind: '', tavahind: null, laos: null, myygil: true, peidus: false, variandid: [], pildid: [], pildi_urlid: []};
+  E = t ? JSON.parse(JSON.stringify(t)) : {id: null, nimi: '', kirjeldus: '', kategooriad: [D.kat || D.kategooriad[0]].filter(Boolean), sildid: [], hind: '', tavahind: null, laos: null, myygil: true, peidus: false, variandid: [], pildid: [], pildi_urlid: []};
   $('ptitle').textContent = t ? t.nimi : 'Uus toode';
-  const kats = [...new Set([...D.kategooriad, E.kategooria].filter(Boolean))];
-  $('f_kategooria').innerHTML = kats.map(k => `<option${k === E.kategooria ? ' selected' : ''}>${esc(k)}</option>`).join('');
+  renderKats();
   $('f_nimi').value = E.nimi; $('f_hind').value = E.hind === '' ? '' : Number(E.hind).toFixed(2);
   $('f_tavahind').value = E.tavahind ?? ''; $('f_laos').value = E.laos ?? '';
   $('f_myygil').checked = E.myygil; $('f_peidus').checked = E.peidus;
@@ -365,6 +369,12 @@ function ava(id){
   $('dr').classList.add('open'); setTimeout(() => $('f_nimi').focus(), 50);
 }
 function sulge(){ $('dr').classList.remove('open'); E = null; }
+function renderKats(){
+  const kats = [...new Set([...D.kategooriad, ...E.kategooriad])];
+  $('f_kats').innerHTML = kats.map(k => `<label class="${E.kategooriad.includes(k) ? 'on' : ''}"><input type="checkbox" ${E.kategooriad.includes(k) ? 'checked' : ''}
+    onchange="katVali(${esc(JSON.stringify(k))},this.checked)">${E.kategooriad[0] === k && E.kategooriad.length > 1 ? '★ ' : ''}${esc(k)}</label>`).join('');
+}
+function katVali(k, on){ E.kategooriad = on ? [...E.kategooriad, k] : E.kategooriad.filter(x => x !== k); renderKats(); }
 document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (E) sulge(); else katSulge(); } });
 
 function renderVariandid(){
@@ -412,7 +422,7 @@ function syncList(){ const t = D.tooted.find(x => x.id === E.id); if (t){ t.pild
 
 async function salvesta(){
   const b = $('bSave'); b.disabled = true;
-  const body = {id: E.id, nimi: $('f_nimi').value, kategooria: $('f_kategooria').value, hind: $('f_hind').value || 0,
+  const body = {id: E.id, nimi: $('f_nimi').value, kategooriad: E.kategooriad, hind: $('f_hind').value || 0,
     tavahind: $('f_tavahind').value, laos: $('f_laos').value, myygil: $('f_myygil').checked, peidus: $('f_peidus').checked,
     kirjeldus: $('f_kirjeldus').value, sildid: $('f_sildid').value.split(','), variandid: E.variandid, pildid: E.pildid};
   try {

@@ -56,6 +56,10 @@ def schema(c):
         variandid TEXT DEFAULT '[]', pildid TEXT DEFAULT '[]', voog_id INTEGER, loodud TEXT, muudetud TEXT)""")
     c.execute("""CREATE TABLE IF NOT EXISTS toode3d_liikumine (id INTEGER PRIMARY KEY AUTOINCREMENT, guid TEXT UNIQUE,
         toode INTEGER, variant INTEGER, kogus INTEGER, tyyp TEXT, markus TEXT, aeg TEXT)""")
+    try:   # toode võib olla mitmes kategoorias (Timo 05.12); kategooria = esimene (vanem kood/sorteerimine)
+        c.execute("ALTER TABLE toode3d ADD COLUMN kategooriad TEXT")
+    except Exception:
+        pass
 
 
 def _kaust():
@@ -81,6 +85,7 @@ def _json(s, vaikimisi):
 
 def _rida(r):
     d = dict(r)
+    d["kategooriad"] = _json(d.get("kategooriad"), []) or ([d["kategooria"]] if d.get("kategooria") else [])
     for k, v in (("variandid", []), ("pildid", []), ("sildid", [])):
         d[k] = _json(d.get(k), v)
     d["myygil"], d["peidus"] = bool(d["myygil"]), bool(d["peidus"])
@@ -140,7 +145,12 @@ def salvesta():
             continue
         variandid.append({"nimi": vn, "hind": _hind(v.get("hind"), "variandi hind"), "laos": _int_voi_none(v.get("laos"))})
     pildid = [p for p in (j.get("pildid") or []) if isinstance(p, str) and p]
-    v = dict(nimi=nimi, kirjeldus=(j.get("kirjeldus") or "").strip(), kategooria=(j.get("kategooria") or "").strip(),
+    kats = j.get("kategooriad")
+    if not isinstance(kats, list):
+        kats = [j.get("kategooria") or ""]
+    kats = list(dict.fromkeys(str(k).strip() for k in kats if str(k).strip()))
+    v = dict(nimi=nimi, kirjeldus=(j.get("kirjeldus") or "").strip(), kategooria=kats[0] if kats else "",
+             kategooriad=json.dumps(kats, ensure_ascii=False),
              sildid=json.dumps([s.strip() for s in (j.get("sildid") or []) if str(s).strip()], ensure_ascii=False),
              hind=_hind(j.get("hind") or 0), tavahind=_hind(j.get("tavahind"), "tavahind", True), laos=_int_voi_none(j.get("laos")),
              myygil=1 if j.get("myygil", True) else 0, peidus=1 if j.get("peidus") else 0,
@@ -186,23 +196,38 @@ def kategooria():
             if uus.lower() != vana.lower() and uus.lower() in (x.lower() for x in k):
                 abort(400, f"Kategooria „{uus}“ on juba olemas.")
             k = [uus if x == vana else x for x in k] if vana in k else k + [uus]
-            c.execute("UPDATE toode3d SET kategooria=?, muudetud=? WHERE kategooria=?", (uus, _aeg(), vana))
+            _asenda_kat(c, vana, uus)
         elif j.get("kustuta") is not None:
             n, vii = str(j["kustuta"]), str(j.get("vii") or "")
             jaab = [x for x in k if x != n]
             if not jaab:
                 abort(400, "Vähemalt üks kategooria peab jääma.")
             vii = vii if vii in jaab else ""
-            arv = c.execute("SELECT COUNT(*) FROM toode3d WHERE kategooria=?", (n,)).fetchone()[0]
-            if arv and not vii:
-                abort(400, f"Kategoorias on {arv} toodet. Vali, kuhu need viia.")
-            c.execute("UPDATE toode3d SET kategooria=?, muudetud=? WHERE kategooria=?", (vii, _aeg(), n))
+            ainult = sum(1 for r in c.execute("SELECT * FROM toode3d") if _rida(r)["kategooriad"] in ([n],))
+            if ainult and not vii:
+                abort(400, f"{ainult} toodet on ainult selles kategoorias. Vali, kuhu need viia.")
+            _asenda_kat(c, n, vii, True)
             k = jaab
         elif isinstance(j.get("jarjekord"), list):
             uus = [x for x in j["jarjekord"] if x in k]
             k = uus + [x for x in k if x not in uus]
         _salvesta_kategooriad(k)
     return S["ok"](kategooriad=k)
+
+
+def _asenda_kat(c, vana, uus, kustuta=False):
+    """Kategooria 'vana' -> 'uus' kõigil toodetel (uus tühi = eemalda; kui tootel jääb muid kategooriaid, ei lisata)."""
+    for r in c.execute("SELECT * FROM toode3d").fetchall():
+        k = _rida(r)["kategooriad"]
+        if vana not in k:
+            continue
+        jaab = [x for x in k if x != vana]
+        if kustuta:   # kategooria kustutamine: uus ainult neile, kel muud kategooriat ei jää
+            k = jaab or ([uus] if uus else [])
+        else:
+            k = list(dict.fromkeys(uus if x == vana else x for x in k))
+        c.execute("UPDATE toode3d SET kategooria=?, kategooriad=?, muudetud=? WHERE id=?",
+                  (k[0] if k else "", json.dumps(k, ensure_ascii=False), _aeg(), r["id"]))
 
 
 @bp.post("/api/tooted3d/<int:tid>/kustuta")
@@ -402,7 +427,7 @@ def pood_tooted():
                "sku": f"{t['sku']}-{i}"} for i, v in enumerate(t["variandid"])]
         hinnad = [v["price"] for v in vs] or [t["hind"]]
         out.append({"id": f"p{t['voog_id']}" if t["voog_id"] else t["sku"], "sku": t["sku"], "voogId": t["voog_id"], "slug": t["slug"],
-                    "name": t["nimi"], "category": t["kategooria"] or (kategooriad() or ["Muu"])[-1], "tags": t["sildid"], "price": t["hind"] or min(hinnad),
+                    "name": t["nimi"], "category": (t["kategooriad"] or kategooriad()[-1:] or ["Muu"])[0], "categories": t["kategooriad"] or kategooriad()[-1:], "tags": t["sildid"], "price": t["hind"] or min(hinnad),
                     "regularPrice": t["tavahind"], "priceMax": max(hinnad) if max(hinnad) > min(hinnad) else None, "stock": t["laos"],
                     "inStock": _saadaval(t["laos"], t["myygil"]) if not vs else any(v["inStock"] for v in vs), "variants": vs,
                     "images": [_pildi_url(p, True) for p in t["pildid"]], "description": t["kirjeldus"], "updated": t["muudetud"]})
