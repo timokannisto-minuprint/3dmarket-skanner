@@ -95,6 +95,8 @@ def tee(src):
       <button data-v="ord" onclick="filSetView('ord')"><span class="ic">🛒</span>Tellimine <span class="tabn" id="filN"></span></button>
       <button data-v="cart" onclick="filSetView('cart')"><span class="ic">📝</span>Avatud tellimus</button>
       <button data-v="teel" onclick="filSetView('teel')"><span class="ic">🚚</span>Teel</button>
+      <div class="navh">Muud tooted</div>
+      <a href="/tooted"><span class="ic">🖨️</span>3D-tooted</a>
       <div class="navh">Tööriistad</div>
       <a href="/api/ladu/laoseis.csv"><span class="ic">⬇</span>Laoseis CSV</a>
       <a href="/seaded"><span class="ic">⚙</span>Seaded</a>

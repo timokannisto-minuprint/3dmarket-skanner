@@ -1,3 +1,4 @@
 flask>=3.0
 waitress>=3.0
 requests>=2.31
+Pillow>=10  # valikuline: 3D-toodete pildid vähendatakse ja tehakse webp-ks (ilma selleta salvestatakse originaal)

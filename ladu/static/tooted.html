@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>3D-tooted · 3dmarket ladu</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🖨️</text></svg>">
+<style>
+:root{
+  --bg:#f3f5f4; --panel:#ffffff; --ink:#0f1a17; --muted:#64716c; --line:#e3e8e5; --soft:#f8faf9; --sel:#eef7f4;
+  --accent:#e5484d; --accent-soft:#fdecec; --ok:#0f766e; --ok-soft:#e1f3ef; --warn:#b26b00; --warn-soft:#fdf3e1;
+  --side:#0b1412; --side2:#13211e; --side-ink:#e6efec; --side-muted:#8ea39c;
+  --r:12px; --sh:0 1px 2px rgba(16,24,22,.05),0 4px 14px rgba(16,24,22,.05);
+  color-scheme:light;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#0c1211; --panel:#141c1a; --ink:#e8efec; --muted:#91a29c; --line:#24302d; --soft:#111917; --sel:#17302a;
+  --accent:#ff6b6f; --accent-soft:#3a1d1e; --ok:#2fb39f; --ok-soft:#123029; --warn:#f0a43a; --warn-soft:#33270f;
+  --side:#070c0b; --side2:#0f1816; --sh:0 1px 2px rgba(0,0,0,.3),0 6px 18px rgba(0,0,0,.25);
+  color-scheme:dark;
+}}
+*{box-sizing:border-box}
+html,body{margin:0;font:14px/1.5 "Inter",system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:7px 12px;transition:background .15s,border-color .15s}
+button:hover:not(:disabled){border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+button:disabled{opacity:.55;cursor:default}
+button.green{background:var(--ok);border-color:var(--ok);color:#fff;font-weight:600}
+button.green:hover:not(:disabled){background:color-mix(in srgb,var(--ok) 85%,#000)}
+button.ghost{background:transparent}
+button.danger{color:var(--accent);border-color:color-mix(in srgb,var(--accent) 35%,var(--line))}
+button.danger.sure{background:var(--accent);color:#fff;border-color:var(--accent)}
+button.small{padding:3px 9px;font-size:13px}
+input,select,textarea{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 10px;width:100%}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+textarea{min-height:120px;resize:vertical}
+.app{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:linear-gradient(180deg,var(--side2),var(--side));color:var(--side-ink);padding:6px 10px 12px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column}
+.brand{display:flex;align-items:center;gap:10px;padding:16px 6px 18px;font-size:16px;font-weight:600;letter-spacing:-.01em}
+.brand .logo{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#2fb39f,#0f766e);font-size:18px}
+.brand small{display:block;color:var(--side-muted);font-weight:500;font-size:12px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:10px;color:var(--side-ink);text-decoration:none}
+.nav a:hover{background:rgba(255,255,255,.06)}
+.nav a.on{background:rgba(47,179,159,.16);color:#7fe0cf;font-weight:600}
+.nav .ic{width:20px;text-align:center}
+.navh{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--side-muted);margin:18px 12px 6px}
+main{min-width:0}
+.head{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding:14px 22px;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.head h1{font-size:19px;letter-spacing:-.02em;margin:0 8px 0 0}
+.head .q{max-width:280px}
+.head .sp{flex:1}
+.cats{display:flex;gap:6px;flex-wrap:wrap;padding:14px 22px 0}
+.cats button{border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.cats button.on{background:var(--ok-soft);border-color:var(--ok);color:var(--ok);font-weight:600}
+.cats .n{opacity:.7;margin-left:4px}
+.bar{padding:12px 22px 0;display:flex;flex-direction:column;gap:10px}
+.note{background:var(--warn-soft);border:1px solid color-mix(in srgb,var(--warn) 30%,var(--line));border-radius:var(--r);padding:12px 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.note.okn{background:var(--ok-soft);border-color:color-mix(in srgb,var(--ok) 30%,var(--line))}
+.note b{font-weight:600}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:14px;padding:16px 22px 40px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--sh);overflow:hidden;display:flex;flex-direction:column;cursor:pointer;transition:transform .12s,border-color .12s}
+.card:hover{transform:translateY(-2px);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.card .img{aspect-ratio:1;background:var(--soft) center/cover no-repeat;position:relative}
+.card .img .noimg{position:absolute;inset:0;display:grid;place-items:center;color:var(--muted);font-size:32px}
+.badges{position:absolute;top:8px;left:8px;display:flex;gap:4px;flex-wrap:wrap}
+.badge{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px;background:var(--panel);border:1px solid var(--line)}
+.badge.hid{background:#3b4441;color:#fff;border-color:transparent}
+.badge.out{background:var(--accent);color:#fff;border-color:transparent}
+.badge.sale{background:#f5b700;color:#2a2000;border-color:transparent}
+.card .bd{padding:10px 12px 12px;display:flex;flex-direction:column;gap:4px;flex:1}
+.card .nm{font-weight:600;line-height:1.3}
+.card .ct{font-size:12px;color:var(--muted)}
+.card .ft{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:auto;padding-top:6px}
+.price{font-weight:700}
+.price s{color:var(--muted);font-weight:500;margin-left:4px}
+.stock{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted)}
+.stock button{padding:0 8px;line-height:22px;border-radius:7px}
+.stock b{min-width:22px;text-align:center;color:var(--ink)}
+.empty{padding:60px 22px;text-align:center;color:var(--muted)}
+/* muutmise paneel */
+.dr{position:fixed;inset:0;background:rgba(5,10,9,.45);display:none;z-index:50}
+.dr.open{display:block}
+.pan{position:absolute;top:0;right:0;bottom:0;width:min(720px,100%);background:var(--bg);box-shadow:-10px 0 40px rgba(0,0,0,.2);display:flex;flex-direction:column}
+.pan .ph{display:flex;align-items:center;gap:10px;padding:14px 20px;border-bottom:1px solid var(--line);background:var(--panel)}
+.pan .ph h2{margin:0;font-size:17px;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pan .pb{flex:1;overflow:auto;padding:18px 20px;display:flex;flex-direction:column;gap:16px}
+.pan .pf{display:flex;gap:8px;padding:12px 20px;border-top:1px solid var(--line);background:var(--panel);flex-wrap:wrap}
+.pan .pf .sp{flex:1}
+.box{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:12px}
+.box h3{margin:0;font-size:14px}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted);font-weight:500}
+label.f span.h{font-weight:400}
+label.cb{display:flex;align-items:center;gap:8px;font-size:14px}
+label.cb input{width:auto}
+.pics{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:10px}
+.pic{position:relative;aspect-ratio:1;border-radius:10px;overflow:hidden;border:1px solid var(--line);background:var(--soft) center/cover no-repeat}
+.pic .first{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;background:var(--ok);color:#fff;padding:1px 7px;border-radius:999px}
+.pic .act{position:absolute;top:4px;right:4px;display:flex;gap:3px}
+.pic .act button{padding:1px 6px;font-size:12px;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+.pic.ext::after{content:"Voogis";position:absolute;right:6px;bottom:6px;font-size:10px;background:var(--warn);color:#fff;padding:1px 6px;border-radius:999px}
+.drop{border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;padding:10px;aspect-ratio:1;cursor:pointer}
+.drop.over{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
+table.vt{width:100%;border-collapse:collapse}
+table.vt th{font-size:12px;color:var(--muted);font-weight:500;text-align:left;padding:0 6px 4px}
+table.vt td{padding:3px}
+table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
+.hint{font-size:12px;color:var(--muted)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(20px);background:#0f1a17;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:.2s;z-index:99;pointer-events:none;max-width:90vw}
+.toast.on{opacity:1;transform:translateX(-50%)}
+.toast.err{background:var(--accent)}
+@media (max-width:800px){
+  .app{grid-template-columns:1fr}
+  .side{position:static;height:auto;padding:4px 12px 8px}
+  .side .navh,.side .nav a:not(.on):not(.home){display:none}
+  .side .nav{flex-direction:row;flex-wrap:wrap}
+  .brand{padding:10px 4px}
+  .head{padding:12px 16px}.head .q{max-width:none;order:5;flex-basis:100%}
+  .cats,.bar{padding-left:16px;padding-right:16px}
+  .grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;padding:12px 16px 40px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand"><span class="logo">🧵</span><span>3dmarket ladu<small>ladu.3dmarket.ee</small></span></div>
+    <nav class="nav">
+      <a class="home" href="/"><span class="ic">🧵</span>Filamendid</a>
+      <div class="navh">Muud tooted</div>
+      <a class="on" href="/tooted"><span class="ic">🖨️</span>3D-tooted</a>
+      <div class="navh">Tööriistad</div>
+      <a href="/seaded"><span class="ic">⚙</span>Seaded</a>
+      <a href="/logout"><span class="ic">↩</span>Logi välja</a>
+    </nav>
+  </aside>
+  <main>
+    <div class="head">
+      <h1>🖨️ 3D-tooted</h1>
+      <input class="q" id="q" type="search" placeholder="Otsi nime või kirjelduse järgi…" oninput="render()">
+      <select id="nah" style="width:auto" onchange="render()">
+        <option value="">Kõik</option><option value="nahtav">Poes nähtavad</option><option value="peidus">Peidetud</option>
+        <option value="otsas">Otsas / ei saa osta</option><option value="voog">Pildid veel Voogis</option>
+      </select>
+      <span class="sp"></span>
+      <button class="green" onclick="ava(null)">➕ Lisa toode</button>
+    </div>
+    <div class="cats" id="cats"></div>
+    <div class="bar" id="bar"></div>
+    <div class="grid" id="grid"></div>
+  </main>
+</div>
+
+<div class="dr" id="dr" onclick="if(event.target.id==='dr')sulge()">
+  <div class="pan">
+    <div class="ph"><h2 id="ptitle">Uus toode</h2><button class="ghost" onclick="sulge()" title="Sulge (Esc)">✕</button></div>
+    <div class="pb">
+      <div class="box">
+        <label class="f">Nimi<input id="f_nimi" placeholder="nt Kass draakoni kostüümis, flexi"></label>
+        <div class="row">
+          <label class="f">Kategooria<select id="f_kategooria"></select></label>
+          <label class="f">Hind € (km-ga)<input id="f_hind" inputmode="decimal" placeholder="0.00"></label>
+          <label class="f">Tavahind € <span class="h">(kui on soodus)</span><input id="f_tavahind" inputmode="decimal" placeholder="—"></label>
+          <label class="f">Laos tk <span class="h">(tühi = ei jälgi)</span><input id="f_laos" inputmode="numeric" placeholder="ei jälgi"></label>
+        </div>
+        <div style="display:flex;gap:18px;flex-wrap:wrap">
+          <label class="cb"><input type="checkbox" id="f_myygil"> Saab osta</label>
+          <label class="cb"><input type="checkbox" id="f_peidus"> Peida poest</label>
+        </div>
+      </div>
+      <div class="box">
+        <h3>Pildid</h3>
+        <div class="pics" id="pics"></div>
+        <div class="hint">Lohista pildid siia või klõpsa „+“. Esimene pilt on poes põhipilt. Pildid vähendatakse ja muudetakse automaatselt webp-ks.</div>
+        <input type="file" id="file" accept="image/*" multiple hidden onchange="laeUles(this.files);this.value=''">
+      </div>
+      <div class="box">
+        <h3>Kirjeldus</h3>
+        <textarea id="f_kirjeldus" placeholder="Mõõdud, materjal, värv…"></textarea>
+        <label class="f">Sildid <span class="h">(komaga eraldatud, aitavad otsingul)</span><input id="f_sildid"></label>
+      </div>
+      <div class="box">
+        <h3>Variandid <span class="hint" style="font-weight:400">– nt värv või suurus oma hinnaga. Kui variante on, ostab klient alati mõne variandi.</span></h3>
+        <table class="vt"><thead><tr><th>Variant</th><th>Hind €</th><th>Laos tk</th><th></th></tr></thead><tbody id="vt"></tbody></table>
+        <div><button class="small" onclick="lisaVariant()">➕ Lisa variant</button></div>
+      </div>
+    </div>
+    <div class="pf">
+      <button class="green" id="bSave" onclick="salvesta()">💾 Salvesta</button>
+      <button onclick="sulge()">Loobu</button>
+      <span class="sp"></span>
+      <button class="danger" id="bDel" onclick="kustuta(this)">🗑 Kustuta toode</button>
+    </div>
+  </div>
+</div>
+<div class="toast" id="toast"></div>
+
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eur = v => (v == null || v === '') ? '' : Number(v).toFixed(2).replace('.', ',') + ' €';
+const D = {tooted: [], kategooriad: [], kat: '', alla: {}, imporditav: false};
+let E = null;   // muudetav toode
+
+async function api(url, opt = {}){
+  const o = {method: opt.json || opt.body ? 'POST' : 'GET', headers: {}};
+  if (opt.json){ o.headers['Content-Type'] = 'application/json'; o.body = JSON.stringify(opt.json); }
+  if (opt.body) o.body = opt.body;
+  const r = await fetch(url, o);
+  if (r.redirected && r.url.includes('/login')) { location.href = '/login'; throw new Error('Logi sisse'); }
+  const j = await r.json().catch(() => ({ok: false, viga: 'Server ei vastanud (' + r.status + ')'}));
+  if (!j.ok) throw new Error(j.viga || 'Viga');
+  return j;
+}
+function toast(t, err){ const e = $('toast'); e.textContent = t; e.className = 'toast on' + (err ? ' err' : ''); clearTimeout(e._t); e._t = setTimeout(() => e.className = 'toast', 3200); }
+
+async function lae(){
+  const j = await api('/api/tooted3d');
+  Object.assign(D, {tooted: j.tooted, kategooriad: j.kategooriad, alla: j.alla, imporditav: j.imporditav});
+  render();
+  if (D.alla.kaib) setTimeout(lae, 4000);
+}
+
+function laos(t){   // [kokku, jälgitakse?]
+  if (t.variandid.length){ const tr = t.variandid.filter(v => v.laos != null); return [tr.reduce((a, v) => a + v.laos, 0), tr.length === t.variandid.length]; }
+  return [t.laos ?? 0, t.laos != null];
+}
+function saadaval(t){
+  if (!t.myygil) return false;
+  if (t.variandid.length) return t.variandid.some(v => v.laos == null || v.laos > 0);
+  return t.laos == null || t.laos > 0;
+}
+function hind(t){
+  if (t.variandid.length){ const h = t.variandid.map(v => v.hind); const a = Math.min(...h), b = Math.max(...h); return a === b ? eur(a) : 'alates ' + eur(a); }
+  return eur(t.hind) + (t.tavahind ? `<s>${eur(t.tavahind)}</s>` : '');
+}
+
+function filtreeritud(){
+  const q = $('q').value.trim().toLowerCase(), n = $('nah').value;
+  return D.tooted.filter(t => (!D.kat || t.kategooria === D.kat)
+    && (!q || (t.nimi + ' ' + t.kirjeldus + ' ' + t.sildid.join(' ') + ' ' + t.sku).toLowerCase().includes(q))
+    && (!n || (n === 'nahtav' ? !t.peidus : n === 'peidus' ? t.peidus : n === 'otsas' ? !saadaval(t) : t.pildid.some(p => p.startsWith('http')))));
+}
+
+function render(){
+  const cnt = {}; D.tooted.forEach(t => cnt[t.kategooria] = (cnt[t.kategooria] || 0) + 1);
+  const kats = [...D.kategooriad, ...Object.keys(cnt).filter(k => k && !D.kategooriad.includes(k))];
+  $('cats').innerHTML = `<button class="${D.kat ? '' : 'on'}" onclick="D.kat='';render()">Kõik<span class="n">${D.tooted.length}</span></button>`
+    + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${esc(JSON.stringify(k))};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('');
+  const bar = [];
+  if (!D.tooted.length && D.imporditav)
+    bar.push(`<div class="note"><span>Siin pole veel ühtegi 3D-toodet. Praeguses Voogi poes on <b>186 prinditud toodet</b>. Toon need koos piltide, hindade, variantide ja laoseisuga siia?</span><button class="green" onclick="impordi(this)">⬇ Too Voogi tooted üle</button></div>`);
+  const a = D.alla;
+  if (a.kaib) bar.push(`<div class="note okn">⏳ Laen Voogi pilte lattu: <b>${a.tehtud} / ${a.kokku}</b>${a.vead ? ` (${a.vead} ebaõnnestus)` : ''}. Võid vahepeal tooteid juba muuta.</div>`);
+  else if (a.jaanud) bar.push(`<div class="note"><span><b>${a.jaanud} pilti</b> on veel Voogi serveris. Need kaovad, kui Voogi pood suletakse.</span><button onclick="pildidAlla(this)">⬇ Lae pildid lattu</button></div>`);
+  $('bar').innerHTML = bar.join('');
+  const list = filtreeritud();
+  $('grid').innerHTML = list.length ? list.map(kaart).join('') : (D.tooted.length ? '<div class="empty">Ühtegi toodet ei leitud.</div>' : '');
+}
+
+function kaart(t){
+  const [n, jalg] = laos(t), ok = saadaval(t), img = t.pildi_urlid[0];
+  const b = [t.peidus ? '<span class="badge hid">Peidus</span>' : '', !ok ? '<span class="badge out">Ei saa osta</span>' : '', t.tavahind ? '<span class="badge sale">Soodus</span>' : ''].join('');
+  const st = t.variandid.length ? `<span class="stock">${t.variandid.length} varianti${jalg ? ` · <b>${n}</b> tk` : ''}</span>`
+    : t.laos == null ? '<span class="stock">ei jälgi</span>'
+    : `<span class="stock" onclick="event.stopPropagation()"><button onclick="kiire(${t.id},-1)">−</button><b>${n}</b><button onclick="kiire(${t.id},1)">+</button></span>`;
+  return `<div class="card" onclick="ava(${t.id})"><div class="img" style="${img ? `background-image:url('${esc(img)}')` : ''}">${img ? '' : '<div class="noimg">🖼️</div>'}<div class="badges">${b}</div></div>
+    <div class="bd"><div class="nm">${esc(t.nimi)}</div><div class="ct">${esc(t.kategooria || '—')}</div><div class="ft"><span class="price">${hind(t)}</span>${st}</div></div></div>`;
+}
+
+async function kiire(id, m){
+  try { const j = await api(`/api/tooted3d/${id}/laoseis`, {json: {muutus: m}}); D.tooted.find(t => t.id === id).laos = j.laos; render(); }
+  catch(e){ toast(e.message, true); }
+}
+async function impordi(b){
+  b.disabled = true; b.textContent = 'Toon…';
+  try { const j = await api('/api/tooted3d/impordi', {json: {}}); toast(`Tõin ${j.lisatud} toodet. Pildid laen taustal lattu.`); await lae(); }
+  catch(e){ toast(e.message, true); b.disabled = false; }
+}
+async function pildidAlla(b){ b.disabled = true; try { await api('/api/tooted3d/pildid_alla', {json: {}}); await lae(); } catch(e){ toast(e.message, true); b.disabled = false; } }
+
+/* ---------- muutmine */
+function ava(id){
+  const t = id ? D.tooted.find(x => x.id === id) : null;
+  E = t ? JSON.parse(JSON.stringify(t)) : {id: null, nimi: '', kirjeldus: '', kategooria: D.kat || D.kategooriad[0], sildid: [], hind: '', tavahind: null, laos: null, myygil: true, peidus: false, variandid: [], pildid: [], pildi_urlid: []};
+  $('ptitle').textContent = t ? t.nimi : 'Uus toode';
+  const kats = [...new Set([...D.kategooriad, E.kategooria].filter(Boolean))];
+  $('f_kategooria').innerHTML = kats.map(k => `<option${k === E.kategooria ? ' selected' : ''}>${esc(k)}</option>`).join('');
+  $('f_nimi').value = E.nimi; $('f_hind').value = E.hind === '' ? '' : Number(E.hind).toFixed(2);
+  $('f_tavahind').value = E.tavahind ?? ''; $('f_laos').value = E.laos ?? '';
+  $('f_myygil').checked = E.myygil; $('f_peidus').checked = E.peidus;
+  $('f_kirjeldus').value = E.kirjeldus; $('f_sildid').value = E.sildid.join(', ');
+  $('bDel').style.display = t ? '' : 'none'; $('bDel').classList.remove('sure'); $('bDel').textContent = '🗑 Kustuta toode';
+  renderVariandid(); renderPildid();
+  $('dr').classList.add('open'); setTimeout(() => $('f_nimi').focus(), 50);
+}
+function sulge(){ $('dr').classList.remove('open'); E = null; }
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && E) sulge(); });
+
+function renderVariandid(){
+  $('vt').innerHTML = E.variandid.map((v, i) => `<tr>
+    <td><input value="${esc(v.nimi)}" oninput="E.variandid[${i}].nimi=this.value" placeholder="nt Punane / AA"></td>
+    <td><input value="${v.hind ?? ''}" inputmode="decimal" oninput="E.variandid[${i}].hind=this.value"></td>
+    <td><input value="${v.laos ?? ''}" inputmode="numeric" placeholder="ei jälgi" oninput="E.variandid[${i}].laos=this.value"></td>
+    <td><button class="small ghost" title="Eemalda" onclick="E.variandid.splice(${i},1);renderVariandid()">✕</button></td></tr>`).join('')
+    || '<tr><td colspan="4" class="hint">Variante pole: toodet müüakse ühe hinnaga.</td></tr>';
+  $('f_laos').disabled = $('f_hind').disabled = false;
+  $('f_laos').placeholder = E.variandid.length ? 'variantidel oma laoseis' : 'ei jälgi';
+}
+function lisaVariant(){ E.variandid.push({nimi: '', hind: $('f_hind').value || '', laos: null}); renderVariandid(); }
+
+function renderPildid(){
+  $('pics').innerHTML = E.pildid.map((p, i) => `<div class="pic${p.startsWith('http') ? ' ext' : ''}" style="background-image:url('${esc(E.pildi_urlid[i])}')">
+      ${i === 0 ? '<span class="first">Põhipilt</span>' : ''}
+      <div class="act">${i ? `<button title="Tõsta ettepoole" onclick="liiguta(${i},-1)">◀</button>` : ''}<button title="Kustuta pilt" onclick="eemaldaPilt(${i})">✕</button></div></div>`).join('')
+    + `<div class="drop" id="drop" onclick="${E.id ? "$('file').click()" : ''}">${E.id ? '<span><b style="font-size:22px">+</b><br>Lisa pilte</span>' : '<span>Salvesta toode, siis saad pilte lisada</span>'}</div>`;
+  const d = $('drop');
+  if (!E.id) return;
+  d.ondragover = e => { e.preventDefault(); d.classList.add('over'); };
+  d.ondragleave = () => d.classList.remove('over');
+  d.ondrop = e => { e.preventDefault(); d.classList.remove('over'); laeUles(e.dataTransfer.files); };
+}
+document.addEventListener('dragover', e => { if (E && E.id) e.preventDefault(); });
+document.addEventListener('drop', e => { if (E && E.id && e.target.closest && !e.target.closest('#drop')) { e.preventDefault(); laeUles(e.dataTransfer.files); } });
+function liiguta(i, d){ const j = i + d; [E.pildid[i], E.pildid[j]] = [E.pildid[j], E.pildid[i]]; [E.pildi_urlid[i], E.pildi_urlid[j]] = [E.pildi_urlid[j], E.pildi_urlid[i]]; renderPildid(); }
+async function eemaldaPilt(i){
+  const p = E.pildid[i];
+  if (!E.id) return;
+  try { const j = await api(`/api/tooted3d/${E.id}/pilt_kustuta`, {json: {pilt: p}}); E.pildid = j.pildid; E.pildi_urlid = j.pildi_urlid; renderPildid(); syncList(); }
+  catch(e){ toast(e.message, true); }
+}
+async function laeUles(files){
+  files = [...files].filter(f => f.type.startsWith('image/'));
+  if (!files.length || !E || !E.id) return;
+  const d = $('drop'); d.innerHTML = `<span>Laen üles ${files.length} pilti…</span>`;
+  const fd = new FormData(); files.forEach(f => fd.append('pilt', f));
+  try { const j = await api(`/api/tooted3d/${E.id}/pilt`, {body: fd}); E.pildid = j.pildid; E.pildi_urlid = j.pildi_urlid; syncList(); toast('Pildid lisatud'); }
+  catch(e){ toast(e.message, true); }
+  renderPildid();
+}
+function syncList(){ const t = D.tooted.find(x => x.id === E.id); if (t){ t.pildid = [...E.pildid]; t.pildi_urlid = [...E.pildi_urlid]; render(); } }
+
+async function salvesta(){
+  const b = $('bSave'); b.disabled = true;
+  const body = {id: E.id, nimi: $('f_nimi').value, kategooria: $('f_kategooria').value, hind: $('f_hind').value || 0,
+    tavahind: $('f_tavahind').value, laos: $('f_laos').value, myygil: $('f_myygil').checked, peidus: $('f_peidus').checked,
+    kirjeldus: $('f_kirjeldus').value, sildid: $('f_sildid').value.split(','), variandid: E.variandid, pildid: E.pildid};
+  try {
+    const j = await api('/api/tooted3d', {json: body}), uus = !E.id;
+    const i = D.tooted.findIndex(x => x.id === j.toode.id);
+    if (i >= 0) D.tooted[i] = j.toode; else D.tooted.unshift(j.toode);
+    render();
+    if (uus){ ava(j.toode.id); toast('Toode lisatud. Lisa nüüd pildid.'); }
+    else { sulge(); toast('Salvestatud'); }
+  } catch(e){ toast(e.message, true); }
+  b.disabled = false;
+}
+async function kustuta(b){
+  if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Kindel? Vajuta uuesti'; setTimeout(() => { b.classList.remove('sure'); b.textContent = '🗑 Kustuta toode'; }, 4000); return; }
+  try { await api(`/api/tooted3d/${E.id}/kustuta`, {json: {}}); D.tooted = D.tooted.filter(t => t.id !== E.id); sulge(); render(); toast('Toode kustutatud'); }
+  catch(e){ toast(e.message, true); }
+}
+lae().catch(e => toast(e.message, true));
+</script>
+</body>
+</html>

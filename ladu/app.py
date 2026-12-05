@@ -27,6 +27,7 @@ from flask import Flask, jsonify, request, send_from_directory, abort, session, 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import filament  # noqa: E402
+import tooted3d  # noqa: E402
 
 VERSION = "1 (18.11.2026)"
 ANDMED = os.path.abspath(os.environ.get("LADU_ANDMED") or os.path.join(HERE, "andmed"))
@@ -98,6 +99,7 @@ def now():
 
 
 filament.init(app, db, ok, now, {}, {"filament_kaust": ANDMED})
+tooted3d.init(app, db, ok, ANDMED, LADU_URL)
 if TEL_VOTI:
     filament.TELEFON.update(skanner=f"{LADU_URL}/skanner#k={TEL_VOTI}", juhend=f"{LADU_URL}/skanner#k={TEL_VOTI}", ip=LADU_URL)
 
@@ -114,13 +116,13 @@ def _vordle(a, b):
 @app.before_request
 def _luba():
     p = request.path
-    if p in AVALIK:
+    if p in AVALIK or p.startswith("/pildid3d/"):   # 3D-toodete pildid on avalikud (pood näitab neid)
         return
-    if (p == "/api/pood/laoseis" and request.method == "GET" or p == "/api/pood/myyk" and request.method == "POST") and _vordle(request.headers.get("X-Pood-Voti", ""), POOD_VOTI):
+    if (p in ("/api/pood/laoseis", "/api/pood/3d") and request.method == "GET" or p == "/api/pood/myyk" and request.method == "POST") and _vordle(request.headers.get("X-Pood-Voti", ""), POOD_VOTI):
         return
     if session.get("sees"):   # veebis sisse loginud (laohalduse leht)
         return
-    if p == "/seaded":
+    if p in ("/seaded", "/tooted"):
         return redirect("/login")
     if p in TELEFONI_TEED:
         if _vordle(request.headers.get("X-Voti", ""), TEL_VOTI) or _vordle(request.headers.get("X-Ladu-Voti", ""), LADU_VOTI):
@@ -541,7 +543,8 @@ def pood_myyk():
     if not nr or not isinstance(read, dict) or not read:
         abort(400, "Tellimuse number või read puuduvad.")
     k = filament.kataloog()["by_sku"]
-    tundmatud = [s for s in read if s not in k]
+    with db() as c:
+        tundmatud = [s for s in read if s not in k and not tooted3d.leia_sku(c, s)]
     if tundmatud:
         abort(400, "Tundmatud tooted: " + ", ".join(map(str, tundmatud[:10])))
     lisatud, olemas = {}, {}
@@ -553,6 +556,9 @@ def pood_myyk():
                 abort(400, f"Vigane kogus: {sku}")
             if q <= 0:
                 continue
+            if sku not in k:   # 3D-prinditud toode
+                (lisatud if tooted3d.myyk(c, nr, sku, q) else olemas)[sku] = q
+                continue
             g = f"pood-{nr}-{sku}"
             if c.execute("SELECT 1 FROM filament_liikumine WHERE guid=?", (g,)).fetchone():
                 olemas[sku] = q
@@ -560,7 +566,18 @@ def pood_myyk():
             filament._lisa(c, sku, q, "sale", k[sku].get("ean") or "", f"E-pood tellimus {nr}", None, "pood", g)
             lisatud[sku] = q
         laos = filament._laoseis(c)
-    return ok(tellimus=nr, lisatud=lisatud, juba_olemas=olemas, laos={s: laos.get(s, 0) for s in read})
+    return ok(tellimus=nr, lisatud=lisatud, juba_olemas=olemas, laos={s: laos.get(s, 0) for s in read if s in k})
+
+
+@app.get("/api/pood/3d")
+def pood_3d():
+    """3D-prinditud tooted poele (nähtavad): sama kuju mis poe data/printed.json + sku, variandi sku ja laoseis."""
+    return ok(tooted=tooted3d.pood_tooted(), kategooriad=tooted3d.KATEGOORIAD, aeg=filament._aeg())
+
+
+@app.get("/tooted")
+def tooted_leht():
+    return send_from_directory(os.path.join(HERE, "static"), "tooted.html")
 
 
 # ---------------------------------------------------------------- andmefailid (kataloog, hinnad, arved) Postikeskkonnast
