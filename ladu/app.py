@@ -572,7 +572,7 @@ def pood_myyk():
 @app.get("/api/pood/3d")
 def pood_3d():
     """3D-prinditud tooted poele (nähtavad): sama kuju mis poe data/printed.json + sku, variandi sku ja laoseis."""
-    return ok(tooted=tooted3d.pood_tooted(), kategooriad=tooted3d.KATEGOORIAD, aeg=filament._aeg())
+    return ok(tooted=tooted3d.pood_tooted(), kategooriad=tooted3d.kategooriad(), aeg=filament._aeg())
 
 
 @app.get("/tooted")

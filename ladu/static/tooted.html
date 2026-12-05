@@ -80,6 +80,14 @@ main{min-width:0}
 .stock button{padding:0 8px;line-height:22px;border-radius:7px}
 .stock b{min-width:22px;text-align:center;color:var(--ink)}
 .empty{padding:60px 22px;text-align:center;color:var(--muted)}
+.cats .katb{border-style:dashed;color:var(--ok)}
+.card .del{position:absolute;top:8px;right:8px;padding:2px 8px;font-size:13px;background:color-mix(in srgb,var(--panel) 92%,transparent);opacity:0;transition:opacity .15s}
+.card:hover .del,.card .del.sure{opacity:1}
+.card .del.sure{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
+@media (hover:none){.card .del{opacity:1}}
+.kl{display:flex;flex-direction:column;gap:8px}
+.kl .kr{display:grid;grid-template-columns:auto 1fr auto auto auto;gap:6px;align-items:center}
+.kl .kr .n{font-size:12px;color:var(--muted);min-width:56px;text-align:right}
 /* muutmise paneel */
 .dr{position:fixed;inset:0;background:rgba(5,10,9,.45);display:none;z-index:50}
 .dr.open{display:block}
@@ -152,6 +160,23 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
     <div class="bar" id="bar"></div>
     <div class="grid" id="grid"></div>
   </main>
+</div>
+
+<div class="dr" id="kd" onclick="if(event.target.id==='kd')katSulge()">
+  <div class="pan" style="width:min(560px,100%)">
+    <div class="ph"><h2>Kategooriad</h2><button class="ghost" onclick="katSulge()">✕</button></div>
+    <div class="pb">
+      <div class="box">
+        <h3>Uus kategooria</h3>
+        <div style="display:flex;gap:8px"><input id="kNew" placeholder="nt Täringutornid" onkeydown="if(event.key==='Enter')katLisa()"><button class="green" style="white-space:nowrap" onclick="katLisa()">➕ Lisa</button></div>
+      </div>
+      <div class="box">
+        <h3>Olemasolevad</h3>
+        <div class="kl" id="kl"></div>
+        <div class="hint">Nime muutmine muudab ka kõigi selle kategooria toodete kategooria. ▲ ▼ muudavad järjekorda poes.</div>
+      </div>
+    </div>
+  </div>
 </div>
 
 <div class="dr" id="dr" onclick="if(event.target.id==='dr')sulge()">
@@ -249,7 +274,8 @@ function render(){
   const cnt = {}; D.tooted.forEach(t => cnt[t.kategooria] = (cnt[t.kategooria] || 0) + 1);
   const kats = [...D.kategooriad, ...Object.keys(cnt).filter(k => k && !D.kategooriad.includes(k))];
   $('cats').innerHTML = `<button class="${D.kat ? '' : 'on'}" onclick="D.kat='';render()">Kõik<span class="n">${D.tooted.length}</span></button>`
-    + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${esc(JSON.stringify(k))};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('');
+    + kats.map(k => `<button class="${D.kat === k ? 'on' : ''}" onclick="D.kat=${esc(JSON.stringify(k))};render()">${esc(k)}<span class="n">${cnt[k] || 0}</span></button>`).join('')
+    + `<button class="katb" onclick="katAva()">⚙ Kategooriad</button>`;
   const bar = [];
   if (!D.tooted.length && D.imporditav)
     bar.push(`<div class="note"><span>Siin pole veel ühtegi 3D-toodet. Praeguses Voogi poes on <b>186 prinditud toodet</b>. Toon need koos piltide, hindade, variantide ja laoseisuga siia?</span><button class="green" onclick="impordi(this)">⬇ Too Voogi tooted üle</button></div>`);
@@ -267,8 +293,49 @@ function kaart(t){
   const st = t.variandid.length ? `<span class="stock">${t.variandid.length} varianti${jalg ? ` · <b>${n}</b> tk` : ''}</span>`
     : t.laos == null ? '<span class="stock">ei jälgi</span>'
     : `<span class="stock" onclick="event.stopPropagation()"><button onclick="kiire(${t.id},-1)">−</button><b>${n}</b><button onclick="kiire(${t.id},1)">+</button></span>`;
-  return `<div class="card" onclick="ava(${t.id})"><div class="img" style="${img ? `background-image:url('${esc(img)}')` : ''}">${img ? '' : '<div class="noimg">🖼️</div>'}<div class="badges">${b}</div></div>
+  return `<div class="card" onclick="ava(${t.id})"><div class="img" style="${img ? `background-image:url('${esc(img)}')` : ''}">${img ? '' : '<div class="noimg">🖼️</div>'}<div class="badges">${b}</div>
+    <button class="del" title="Kustuta toode" onclick="event.stopPropagation();kaartKustuta(this,${t.id})">🗑</button></div>
     <div class="bd"><div class="nm">${esc(t.nimi)}</div><div class="ct">${esc(t.kategooria || '—')}</div><div class="ft"><span class="price">${hind(t)}</span>${st}</div></div></div>`;
+}
+
+async function kaartKustuta(b, id){
+  if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Kustuta?'; setTimeout(() => { if (b.isConnected){ b.classList.remove('sure'); b.textContent = '🗑'; } }, 4000); return; }
+  b.disabled = true;
+  try { await api(`/api/tooted3d/${id}/kustuta`, {json: {}}); D.tooted = D.tooted.filter(t => t.id !== id); render(); toast('Toode kustutatud'); }
+  catch(e){ toast(e.message, true); b.disabled = false; }
+}
+
+/* ---------- kategooriad */
+function katAva(){ katRender(); $('kd').classList.add('open'); setTimeout(() => $('kNew').focus(), 50); }
+function katSulge(){ $('kd').classList.remove('open'); }
+function katRender(){
+  const cnt = {}; D.tooted.forEach(t => cnt[t.kategooria] = (cnt[t.kategooria] || 0) + 1);
+  const k = D.kategooriad;
+  $('kl').innerHTML = k.map((n, i) => `<div class="kr">
+      <span style="display:flex;gap:2px"><button class="small ghost" ${i ? '' : 'disabled'} onclick="katLiiguta(${i},-1)">▲</button><button class="small ghost" ${i < k.length - 1 ? '' : 'disabled'} onclick="katLiiguta(${i},1)">▼</button></span>
+      <input value="${esc(n)}" data-i="${i}" onkeydown="if(event.key==='Enter')katNimi(${i},this.value)">
+      <span class="n">${cnt[n] || 0} toodet</span>
+      <button class="small" onclick="katNimi(${i},this.parentNode.querySelector('input').value)">💾</button>
+      <button class="small danger" onclick="katKustuta(this,${i})">🗑</button></div>`).join('');
+}
+async function katPost(body, msg){
+  try { const j = await api('/api/tooted3d/kategooria', {json: body}); D.kategooriad = j.kategooriad; if (msg) toast(msg); await lae(); katRender(); return true; }
+  catch(e){ toast(e.message, true); return false; }
+}
+async function katLisa(){ const n = $('kNew').value.trim(); if (!n) return; if (await katPost({lisa: n}, `Kategooria „${n}“ lisatud`)) $('kNew').value = ''; }
+function katNimi(i, uus){ const vana = D.kategooriad[i]; uus = uus.trim(); if (!uus || uus === vana) return; if (D.kat === vana) D.kat = uus; katPost({vana, uus}, 'Nimi muudetud'); }
+function katLiiguta(i, d){ const k = [...D.kategooriad]; [k[i], k[i + d]] = [k[i + d], k[i]]; katPost({jarjekord: k}); }
+function katKustuta(b, i){
+  const n = D.kategooriad[i], arv = D.tooted.filter(t => t.kategooria === n).length, teised = D.kategooriad.filter(x => x !== n);
+  const row = b.parentNode;
+  if (!arv){
+    if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Kindel?'; return; }
+    if (D.kat === n) D.kat = ''; katPost({kustuta: n}, `Kategooria „${n}“ kustutatud`); return;
+  }
+  row.insertAdjacentHTML('afterend', `<div class="note" style="margin:0 0 4px">Kategoorias on ${arv} toodet. Vii need: <select style="width:auto">${teised.map(x => `<option>${esc(x)}</option>`).join('')}</select>
+    <button class="danger sure small" onclick="if(D.kat===${esc(JSON.stringify(n))})D.kat='';katPost({kustuta:${esc(JSON.stringify(n))},vii:this.previousElementSibling.value},'Kategooria kustutatud')">Kustuta ja vii üle</button>
+    <button class="small" onclick="katRender()">Loobu</button></div>`);
+  b.disabled = true;
 }
 
 async function kiire(id, m){
@@ -298,7 +365,7 @@ function ava(id){
   $('dr').classList.add('open'); setTimeout(() => $('f_nimi').focus(), 50);
 }
 function sulge(){ $('dr').classList.remove('open'); E = null; }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && E) sulge(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (E) sulge(); else katSulge(); } });
 
 function renderVariandid(){
   $('vt').innerHTML = E.variandid.map((v, i) => `<tr>

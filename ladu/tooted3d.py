@@ -16,7 +16,26 @@ from flask import Blueprint, abort, request, send_from_directory
 bp = Blueprint("tooted3d", __name__)
 S = {}   # db, ok, andmed, ladu_url
 
-KATEGOORIAD = ["Draakonid ja flexi", "Täringutornid", "Lauamängud", "Kodu ja kontor", "Dekoor ja kingitused", "Mänguasjad"]
+KATEGOORIAD = ["Draakonid ja flexi", "Täringutornid", "Lauamängud", "Kodu ja kontor", "Dekoor ja kingitused", "Mänguasjad"]   # algväärtus
+
+
+def kategooriad():
+    """Kategooriad järjekorras (Timo saab /tooted lehel lisada, ümber nimetada, kustutada): <andmed>/kategooriad3d.json."""
+    try:
+        with open(os.path.join(S["andmed"], "kategooriad3d.json"), encoding="utf-8") as fh:
+            k = json.load(fh)
+        if isinstance(k, list):
+            return [str(x) for x in k]
+    except (OSError, ValueError):
+        pass
+    return list(KATEGOORIAD)
+
+
+def _salvesta_kategooriad(k):
+    p = os.path.join(S["andmed"], "kategooriad3d.json")
+    with open(p + ".tmp", "w", encoding="utf-8") as fh:
+        json.dump(k, fh, ensure_ascii=False)
+    os.replace(p + ".tmp", p)
 PILDI_LAIENDID = (".jpg", ".jpeg", ".png", ".webp", ".gif")
 MAX_PILT = 15 * 1024 * 1024
 ALLA = {"lukk": threading.Lock(), "kaib": False, "tehtud": 0, "kokku": 0, "vead": 0}
@@ -104,7 +123,7 @@ def loend():
         tooted = [_rida(r) for r in c.execute("SELECT * FROM toode3d ORDER BY peidus, kategooria, nimi COLLATE NOCASE")]
     for t in tooted:
         t["pildi_urlid"] = [_pildi_url(p) for p in t["pildid"]]
-    return S["ok"](tooted=tooted, kategooriad=KATEGOORIAD, alla=_alla_olek(), imporditav=_imporditav())
+    return S["ok"](tooted=tooted, kategooriad=kategooriad(), alla=_alla_olek(), imporditav=_imporditav())
 
 
 @bp.post("/api/tooted3d")
@@ -144,6 +163,46 @@ def salvesta():
         t = _rida(c.execute("SELECT * FROM toode3d WHERE id=?", (tid,)).fetchone())
     t["pildi_urlid"] = [_pildi_url(p) for p in t["pildid"]]
     return S["ok"](toode=t)
+
+
+@bp.post("/api/tooted3d/kategooria")
+def kategooria():
+    """{"lisa": nimi} | {"vana": nimi, "uus": nimi} (ümbernimetus, ka toodetel) | {"kustuta": nimi, "vii": teine kategooria}
+    | {"jarjekord": [nimed]}."""
+    j = request.get_json(silent=True) or {}
+    k = kategooriad()
+    with S["db"]() as c:
+        if j.get("lisa") is not None:
+            n = str(j["lisa"]).strip()
+            if not n:
+                abort(400, "Kategooria nimi puudub.")
+            if n.lower() in (x.lower() for x in k):
+                abort(400, f"Kategooria „{n}“ on juba olemas.")
+            k.append(n)
+        elif j.get("vana") is not None:
+            vana, uus = str(j["vana"]), str(j.get("uus") or "").strip()
+            if not uus:
+                abort(400, "Uus nimi puudub.")
+            if uus.lower() != vana.lower() and uus.lower() in (x.lower() for x in k):
+                abort(400, f"Kategooria „{uus}“ on juba olemas.")
+            k = [uus if x == vana else x for x in k] if vana in k else k + [uus]
+            c.execute("UPDATE toode3d SET kategooria=?, muudetud=? WHERE kategooria=?", (uus, _aeg(), vana))
+        elif j.get("kustuta") is not None:
+            n, vii = str(j["kustuta"]), str(j.get("vii") or "")
+            jaab = [x for x in k if x != n]
+            if not jaab:
+                abort(400, "Vähemalt üks kategooria peab jääma.")
+            vii = vii if vii in jaab else ""
+            arv = c.execute("SELECT COUNT(*) FROM toode3d WHERE kategooria=?", (n,)).fetchone()[0]
+            if arv and not vii:
+                abort(400, f"Kategoorias on {arv} toodet. Vali, kuhu need viia.")
+            c.execute("UPDATE toode3d SET kategooria=?, muudetud=? WHERE kategooria=?", (vii, _aeg(), n))
+            k = jaab
+        elif isinstance(j.get("jarjekord"), list):
+            uus = [x for x in j["jarjekord"] if x in k]
+            k = uus + [x for x in k if x not in uus]
+        _salvesta_kategooriad(k)
+    return S["ok"](kategooriad=k)
 
 
 @bp.post("/api/tooted3d/<int:tid>/kustuta")
@@ -343,7 +402,7 @@ def pood_tooted():
                "sku": f"{t['sku']}-{i}"} for i, v in enumerate(t["variandid"])]
         hinnad = [v["price"] for v in vs] or [t["hind"]]
         out.append({"id": f"p{t['voog_id']}" if t["voog_id"] else t["sku"], "sku": t["sku"], "voogId": t["voog_id"], "slug": t["slug"],
-                    "name": t["nimi"], "category": t["kategooria"] or "Mänguasjad", "tags": t["sildid"], "price": t["hind"] or min(hinnad),
+                    "name": t["nimi"], "category": t["kategooria"] or (kategooriad() or ["Muu"])[-1], "tags": t["sildid"], "price": t["hind"] or min(hinnad),
                     "regularPrice": t["tavahind"], "priceMax": max(hinnad) if max(hinnad) > min(hinnad) else None, "stock": t["laos"],
                     "inStock": _saadaval(t["laos"], t["myygil"]) if not vs else any(v["inStock"] for v in vs), "variants": vs,
                     "images": [_pildi_url(p, True) for p in t["pildid"]], "description": t["kirjeldus"], "updated": t["muudetud"]})
