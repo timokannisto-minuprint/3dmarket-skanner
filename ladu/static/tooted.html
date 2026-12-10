@@ -143,6 +143,10 @@ label.cb input{width:auto}
 .bg .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
 .bg .im .wait{color:#555;font-size:13px;text-align:center;padding:12px}
 .bg .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.bg .sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 18px}
+.bg .sl label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);font-weight:500}
+.bg .sl label span{display:flex;justify-content:space-between}
+.bg .sl input{width:100%;accent-color:var(--ok)}
 .bg .btns{display:flex;gap:8px;flex-wrap:wrap}
 .bg .btns .sp{flex:1}
 .pic.ext::after{content:"Voogis";position:absolute;right:6px;bottom:6px;font-size:10px;background:var(--warn);color:#fff;padding:1px 6px;border-radius:999px}
@@ -271,6 +275,15 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
       <label class="cb"><input type="radio" name="bgT" value="labi" onchange="bgEelvaade()"> Läbipaistev</label>
       <label class="cb"><input type="checkbox" id="bgKarbi" checked onchange="bgEelvaade()"> Toode keskele, ruuduks</label>
     </div>
+    <div class="sl" id="bgSl">
+      <label><span>Toote suurus <b id="bgV_suurus"></b></span><input type="range" id="bg_suurus" min="60" max="98" value="88"></label>
+      <label><span>Vari <b id="bgV_vari"></b></span><input type="range" id="bg_vari" min="0" max="100" value="60"></label>
+      <label><span>Heledus <b id="bgV_hele"></b></span><input type="range" id="bg_hele" min="-40" max="60" value="8"></label>
+      <label><span>Kontrast <b id="bgV_kontrast"></b></span><input type="range" id="bg_kontrast" min="-40" max="50" value="6"></label>
+      <label><span>Värvikus <b id="bgV_kyllastus"></b></span><input type="range" id="bg_kyllastus" min="-50" max="60" value="5"></label>
+      <label><span>Soojus <b id="bgV_soojus"></b></span><input type="range" id="bg_soojus" min="-30" max="30" value="0"></label>
+    </div>
+    <div><button class="small ghost" onclick="bgVaikimisi()">↺ Taasta vaikimisi</button></div>
     <div class="hint">Taust eemaldatakse sinu brauseris. Esimesel korral laaditakse alla tehisaru mudel (umbes 40 MB), see võtab natuke aega. Järgmised pildid lähevad kiiremini.</div>
     <div class="btns">
       <button class="green" id="bgAsenda" onclick="bgSalvesta(true)" disabled>Asenda pilt</button>
@@ -550,45 +563,88 @@ async function bgAva(i){
     if (BG?.nr === nr) $('bgOota').textContent = 'Ei õnnestunud: ' + (e.message || e) + '. Proovi uuesti või teise brauseriga (Chrome/Edge).';
   }
 }
+const BG_SL = {suurus: 88, vari: 60, hele: 8, kontrast: 6, kyllastus: 5, soojus: 0};
+function bgSl(){ const o = {}; for (const k in BG_SL) o[k] = +$('bg_' + k).value; return o; }
+function bgSlNaita(){ const o = bgSl(); for (const k in o) $('bgV_' + k).textContent = k === 'suurus' || k === 'vari' ? o[k] + '%' : (o[k] > 0 ? '+' : '') + o[k]; }
+function bgVaikimisi(){ for (const k in BG_SL) $('bg_' + k).value = BG_SL[k]; localStorage.removeItem('bgSl'); bgSlNaita(); bgEelvaade(); }
+(function(){   // liugurid: mäleta viimaseid väärtusi, eelvaade viivitusega
+  try { const m = JSON.parse(localStorage.getItem('bgSl') || '{}'); for (const k in BG_SL) if (k in m) $('bg_' + k).value = m[k]; } catch(e){}
+  bgSlNaita(); let t = 0;
+  $('bgSl').addEventListener('input', () => { bgSlNaita(); localStorage.setItem('bgSl', JSON.stringify(bgSl())); clearTimeout(t); t = setTimeout(bgEelvaade, 60); });
+})();
+function bgLoend(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
+// toote valgus: heledus, kontrast, värvikus, soojus (ainult toote pikslitele)
+function bgValgus(im, o){
+  const c = bgLoend(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  if (!o.hele && !o.kontrast && !o.kyllastus && !o.soojus) return c;
+  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
+  const e = 1 + o.hele / 100, k = 1 + o.kontrast / 100, s = 1 + o.kyllastus / 100, wr = 1 + o.soojus / 300, wb = 1 - o.soojus / 300;
+  const L = new Float32Array(256); for (let i = 0; i < 256; i++){ let v = i / 255; v = 1 - Math.pow(1 - v, e); v = (v - .5) * k + .5; L[i] = v * 255; }
+  for (let i = 0; i < a.length; i += 4){
+    if (!a[i + 3]) continue;
+    let r = L[a[i]] * wr, gg = L[a[i + 1]], b = L[a[i + 2]] * wb;
+    const y = .299 * r + .587 * gg + .114 * b;
+    a[i] = y + (r - y) * s; a[i + 1] = y + (gg - y) * s; a[i + 2] = y + (b - y) * s;
+  }
+  g.putImageData(d, 0, 0); return c;
+}
+// pehme kujund: joonista lõuend `src` hägustatult ja mustana (shadowBlur töötab kõigis brauserites)
+function bgVarjuKiht(g, src, x, y, w, h, blur, alfa){
+  g.save(); g.shadowColor = `rgba(0,0,0,${alfa})`; g.shadowBlur = blur; g.shadowOffsetX = 20000;
+  g.drawImage(src, x - 20000, y, w, h); g.restore();
+}
 async function bgEelvaade(){
   if (!BG || !BG.maskitud) return;
   const t = document.querySelector('input[name=bgT]:checked').value, valge = t !== 'labi', vari = t === 'vari', karbi = $('bgKarbi').checked;
-  const im = BG.maskitud, W = im.width, H = im.height;
-  // toote piirid (mitte-läbipaistev ala)
-  if (!BG.piir){
-    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+  const o = bgSl(), im = BG.maskitud, W = im.width, H = im.height;
+  if (!BG.piir){   // toote piirid (mitte-läbipaistev ala)
+    const c = bgLoend(W, H), g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
     for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 24){
       if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
     BG.piir = x1 >= 0 ? {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1} : {x: 0, y: 0, w: W, h: H};
   }
   const P = BG.piir;
-  let cw = W, ch = H, sk = 1, ox = 0, oy = 0;   // lõuendi mõõdud, toote mastaap ja nihe
+  const vk = JSON.stringify([o.hele, o.kontrast, o.kyllastus, o.soojus]);
+  if (BG.valgusVoti !== vk){ BG.valgus = bgValgus(im, o); BG.valgusVoti = vk; }
+  const obj = BG.valgus;
+  let cw = W, ch = H, sk = 1, ox = 0, oy = 0;
   if (karbi){
-    // ruut: toode võtab ~78% (variga 74%) pikemast küljest, keskel; variga veidi ülespoole, et vari mahuks
-    const osa = vari ? 0.74 : 0.8, kylg = Math.max(P.w, P.h) / osa;
+    const osa = o.suurus / 100 * (vari ? 0.96 : 1), kylg = Math.max(P.w, P.h) / osa;
     const S = Math.min(1400, Math.max(800, Math.round(kylg)));
     sk = S / kylg; cw = ch = S;
     ox = (S - P.w * sk) / 2 - P.x * sk;
-    oy = (S - P.h * sk) / 2 - P.y * sk - (vari ? S * 0.02 : 0);
+    oy = (S - P.h * sk) / 2 - P.y * sk - (vari ? (S - P.h * sk) * 0.12 : 0);   // variga veidi ülespoole
   }
-  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
-  const g = c.getContext('2d');
+  const c = bgLoend(cw, ch), g = c.getContext('2d');
   g.imageSmoothingQuality = 'high';
-  if (valge){ g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); }
-  const pw = P.w * sk, ph = P.h * sk, px = P.x * sk + ox, py = P.y * sk + oy;
-  if (vari){
-    // 1) kontaktvari: lame pehme ellips toote all
-    const cx = px + pw / 2, cy = py + ph, rx = pw * 0.56, ry = Math.max(5, Math.min(pw, ph) * 0.075);
-    g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
-    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
-    gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(.4, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
-    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
-    // 2) pehme heitvari toote kujust
-    g.save(); g.shadowColor = 'rgba(0,0,0,.20)'; g.shadowBlur = Math.max(pw, ph) * 0.05; g.shadowOffsetY = ph * 0.025;
-    g.drawImage(im, ox, oy, W * sk, H * sk); g.restore();
+  if (valge){
+    if (vari){   // valguskast: ülevalt puhas valge, põrand allapoole väga kergelt hallikas
+      const gr = g.createLinearGradient(0, 0, 0, ch);
+      gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#fcfcfc'); gr.addColorStop(1, '#f2f2f2');
+      g.fillStyle = gr;
+    } else g.fillStyle = '#fff';
+    g.fillRect(0, 0, cw, ch);
   }
-  g.drawImage(im, ox, oy, W * sk, H * sk);
+  const pw = P.w * sk, ph = P.h * sk, px = P.x * sk + ox, py = P.y * sk + oy, alus = py + ph;
+  if (vari && o.vari > 0){
+    const v = o.vari / 100, m = Math.max(pw, ph);
+    // toote siluett mustana
+    const sil = bgLoend(W, H), sg = sil.getContext('2d'); sg.drawImage(im, 0, 0);
+    sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
+    // jalajälg: toote alumine 12% lamedaks surutud (vari tekib sinna, kus ese pinda puudutab)
+    const sy = P.y + P.h * 0.88, shh = P.h * 0.12;
+    const jalg = bgLoend(W, shh); jalg.getContext('2d').drawImage(sil, 0, sy, W, shh, 0, 0, W, shh);
+    const cx = px + pw / 2, lai = f => [cx - (cx - ox) * f, W * sk * f];   // siluett laiemaks keskpunkti ümber
+    let [x1, w1] = lai(1.0);
+    bgVarjuKiht(g, jalg, x1, alus - ph * 0.02, w1, ph * 0.035, m * 0.008, 0.6 * v);     // kontaktvari: tume ja terav, otse aluse all
+    [x1, w1] = lai(1.04);
+    bgVarjuKiht(g, jalg, x1, alus - ph * 0.03, w1, ph * 0.075, m * 0.03, 0.38 * v);     // poolvari
+    [x1, w1] = lai(1.12);
+    bgVarjuKiht(g, sil, x1, alus - ph * 0.045, w1, ph * 0.13, m * 0.08, 0.26 * v);       // hajus vari põrandal (valguskast)
+    bgVarjuKiht(g, sil, ox, oy + ph * 0.012, W * sk, H * sk, m * 0.05, 0.07 * v);         // kerge sügavus eseme ümber
+  }
+  g.drawImage(obj, ox, oy, W * sk, H * sk);
   BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.93));
   if (BG.url) URL.revokeObjectURL(BG.url);
   BG.url = URL.createObjectURL(BG.blob);
