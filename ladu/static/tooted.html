@@ -600,7 +600,7 @@ async function bgEelvaade(){
   if (!BG.piir){   // toote piirid (mitte-läbipaistev ala)
     const c = bgLoend(W, H), g = c.getContext('2d'); g.drawImage(im, 0, 0);
     const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 24){
+    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 128){
       if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
     BG.piir = x1 >= 0 ? {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1} : {x: 0, y: 0, w: W, h: H};
   }
@@ -628,21 +628,28 @@ async function bgEelvaade(){
   }
   const pw = P.w * sk, ph = P.h * sk, px = P.x * sk + ox, py = P.y * sk + oy, alus = py + ph;
   if (vari && o.vari > 0){
-    const v = o.vari / 100, m = Math.max(pw, ph);
-    // toote siluett mustana
+    const v = o.vari / 100, m = Math.max(pw, ph), sw = W * sk, shh = H * sk;
+    // toote siluett mustana (originaalmõõdus)
     const sil = bgLoend(W, H), sg = sil.getContext('2d'); sg.drawImage(im, 0, 0);
     sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
-    // jalajälg: toote alumine 12% lamedaks surutud (vari tekib sinna, kus ese pinda puudutab)
-    const sy = P.y + P.h * 0.88, shh = P.h * 0.12;
-    const jalg = bgLoend(W, shh); jalg.getContext('2d').drawImage(sil, 0, sy, W, shh, 0, 0, W, shh);
-    const cx = px + pw / 2, lai = f => [cx - (cx - ox) * f, W * sk * f];   // siluett laiemaks keskpunkti ümber
-    let [x1, w1] = lai(1.0);
-    bgVarjuKiht(g, jalg, x1, alus - ph * 0.02, w1, ph * 0.035, m * 0.008, 0.6 * v);     // kontaktvari: tume ja terav, otse aluse all
+    const cx = px + pw / 2, lai = f => [cx - (cx - ox) * f, sw * f];   // laiemaks keskpunkti ümber
+    // 1) hajus põrandavari: kogu siluett väga lamedaks surutud, aluse alla, lai ja pehme
+    let [x1, w1] = lai(1.1);
+    bgVarjuKiht(g, sil, x1, alus - ph * 0.05, w1, ph * 0.09, m * 0.06, 0.16 * v);
+    // 2) põrandavari aluse all: toote alumine 25% lamedaks, nii et vari järgib jalgade/aluse kuju
+    const sy = P.y + P.h * 0.75, sh2 = P.h * 0.25;
+    const jalg = bgLoend(W, sh2); jalg.getContext('2d').drawImage(sil, 0, sy, W, sh2, 0, 0, W, sh2);
     [x1, w1] = lai(1.04);
-    bgVarjuKiht(g, jalg, x1, alus - ph * 0.03, w1, ph * 0.075, m * 0.03, 0.38 * v);     // poolvari
-    [x1, w1] = lai(1.12);
-    bgVarjuKiht(g, sil, x1, alus - ph * 0.045, w1, ph * 0.13, m * 0.08, 0.26 * v);       // hajus vari põrandal (valguskast)
-    bgVarjuKiht(g, sil, ox, oy + ph * 0.012, W * sk, H * sk, m * 0.05, 0.07 * v);         // kerge sügavus eseme ümber
+    bgVarjuKiht(g, jalg, x1, alus - ph * 0.04, w1, ph * 0.06, m * 0.025, 0.32 * v);
+    // 3) kontaktvari (ambient occlusion): siluett veidi allapoole ja hägune, ainult toote alumises osas,
+    //    nii et iga pinda puudutav koht saab tumeda serva otse enda alla
+    const ao = bgLoend(cw, ch), ag = ao.getContext('2d');
+    bgVarjuKiht(ag, sil, ox, oy + ph * 0.012, sw, shh, m * 0.014, 0.7 * v);
+    ag.globalCompositeOperation = 'destination-in';
+    const mg = ag.createLinearGradient(0, alus - ph * 0.22, 0, alus - ph * 0.02);
+    mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(1, 'rgba(0,0,0,1)');
+    ag.fillStyle = mg; ag.fillRect(0, 0, cw, ch);
+    g.drawImage(ao, 0, 0);
   }
   g.drawImage(obj, ox, oy, W * sk, H * sk);
   BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.93));
