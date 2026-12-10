@@ -266,9 +266,10 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
       <figure><div class="im" id="bgUusK"><div class="wait" id="bgOota"></div><img id="bgUus" alt="" hidden></div>Pärast</figure>
     </div>
     <div class="opts">
-      <label class="cb"><input type="radio" name="bgT" value="labi" checked onchange="bgEelvaade()"> Läbipaistev taust</label>
+      <label class="cb"><input type="radio" name="bgT" value="vari" checked onchange="bgEelvaade()"> Tootepilt (valge + vari)</label>
       <label class="cb"><input type="radio" name="bgT" value="valge" onchange="bgEelvaade()"> Valge taust</label>
-      <label class="cb"><input type="checkbox" id="bgKarbi" onchange="bgEelvaade()"> Kärbi tühjad servad (ruut)</label>
+      <label class="cb"><input type="radio" name="bgT" value="labi" onchange="bgEelvaade()"> Läbipaistev</label>
+      <label class="cb"><input type="checkbox" id="bgKarbi" checked onchange="bgEelvaade()"> Toode keskele, ruuduks</label>
     </div>
     <div class="hint">Taust eemaldatakse sinu brauseris. Esimesel korral laaditakse alla tehisaru mudel (umbes 40 MB), see võtab natuke aega. Järgmised pildid lähevad kiiremini.</div>
     <div class="btns">
@@ -551,23 +552,44 @@ async function bgAva(i){
 }
 async function bgEelvaade(){
   if (!BG || !BG.maskitud) return;
-  const valge = document.querySelector('input[name=bgT]:checked').value === 'valge', karbi = $('bgKarbi').checked;
-  const im = BG.maskitud; let x = 0, y = 0, w = im.width, h = im.height;
-  if (karbi){   // leia mitte-läbipaistev ala, lisa 6% äärist, tee ruuduks
-    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
-    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 24){
+  const t = document.querySelector('input[name=bgT]:checked').value, valge = t !== 'labi', vari = t === 'vari', karbi = $('bgKarbi').checked;
+  const im = BG.maskitud, W = im.width, H = im.height;
+  // toote piirid (mitte-läbipaistev ala)
+  if (!BG.piir){
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 24){
       if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-    if (x1 >= 0){
-      const kylg = Math.round(Math.max(x1 - x0 + 1, y1 - y0 + 1) * 1.12);
-      x = Math.round((x0 + x1 + 1) / 2 - kylg / 2); y = Math.round((y0 + y1 + 1) / 2 - kylg / 2); w = h = kylg;
-    }
+    BG.piir = x1 >= 0 ? {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1} : {x: 0, y: 0, w: W, h: H};
   }
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const P = BG.piir;
+  let cw = W, ch = H, sk = 1, ox = 0, oy = 0;   // lõuendi mõõdud, toote mastaap ja nihe
+  if (karbi){
+    // ruut: toode võtab ~78% (variga 74%) pikemast küljest, keskel; variga veidi ülespoole, et vari mahuks
+    const osa = vari ? 0.74 : 0.8, kylg = Math.max(P.w, P.h) / osa;
+    const S = Math.min(1400, Math.max(800, Math.round(kylg)));
+    sk = S / kylg; cw = ch = S;
+    ox = (S - P.w * sk) / 2 - P.x * sk;
+    oy = (S - P.h * sk) / 2 - P.y * sk - (vari ? S * 0.02 : 0);
+  }
+  const c = document.createElement('canvas'); c.width = cw; c.height = ch;
   const g = c.getContext('2d');
-  if (valge){ g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
-  g.drawImage(im, -x, -y);
-  BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.92));
+  g.imageSmoothingQuality = 'high';
+  if (valge){ g.fillStyle = '#fff'; g.fillRect(0, 0, cw, ch); }
+  const pw = P.w * sk, ph = P.h * sk, px = P.x * sk + ox, py = P.y * sk + oy;
+  if (vari){
+    // 1) kontaktvari: lame pehme ellips toote all
+    const cx = px + pw / 2, cy = py + ph, rx = pw * 0.56, ry = Math.max(5, Math.min(pw, ph) * 0.075);
+    g.save(); g.translate(cx, cy); g.scale(1, ry / rx);
+    const gr = g.createRadialGradient(0, 0, 0, 0, 0, rx);
+    gr.addColorStop(0, 'rgba(0,0,0,.42)'); gr.addColorStop(.4, 'rgba(0,0,0,.2)'); gr.addColorStop(1, 'rgba(0,0,0,0)');
+    g.fillStyle = gr; g.beginPath(); g.arc(0, 0, rx, 0, Math.PI * 2); g.fill(); g.restore();
+    // 2) pehme heitvari toote kujust
+    g.save(); g.shadowColor = 'rgba(0,0,0,.20)'; g.shadowBlur = Math.max(pw, ph) * 0.05; g.shadowOffsetY = ph * 0.025;
+    g.drawImage(im, ox, oy, W * sk, H * sk); g.restore();
+  }
+  g.drawImage(im, ox, oy, W * sk, H * sk);
+  BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.93));
   if (BG.url) URL.revokeObjectURL(BG.url);
   BG.url = URL.createObjectURL(BG.blob);
   $('bgUus').src = BG.url; $('bgUus').hidden = false; $('bgOota').hidden = true;
