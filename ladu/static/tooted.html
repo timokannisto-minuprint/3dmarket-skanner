@@ -129,26 +129,20 @@ label.cb input{width:auto}
 .pic .first{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;background:var(--ok);color:#fff;padding:1px 7px;border-radius:999px}
 .pic .act{position:absolute;top:4px;right:4px;display:flex;gap:3px}
 .pic .act button{padding:1px 6px;font-size:12px;background:color-mix(in srgb,var(--panel) 92%,transparent)}
-/* tausta eemaldamine */
-.bg{position:fixed;inset:0;background:rgba(5,10,9,.6);display:none;z-index:60;place-items:center;padding:16px}
-.bg.open{display:grid}
-.bg .bgw{background:var(--panel);border-radius:var(--r);box-shadow:0 10px 40px rgba(0,0,0,.3);width:min(860px,100%);max-height:100%;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
-.bg h3{margin:0;font-size:16px}
-.bg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-@media (max-width:600px){.bg .two{grid-template-columns:1fr}}
-.bg figure{margin:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
-.bg .im{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;
-  background:#fff conic-gradient(#e6e6e6 25%,#fff 0 50%,#e6e6e6 0 75%,#fff 0) 0 0/20px 20px}
-.bg .im.white{background:#fff}
-.bg .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
-.bg .im .wait{color:#555;font-size:13px;text-align:center;padding:12px}
-.bg .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
-.bg .sl{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:6px 18px}
-.bg .sl label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);font-weight:500}
-.bg .sl label span{display:flex;justify-content:space-between}
-.bg .sl input{width:100%;accent-color:var(--ok)}
-.bg .btns{display:flex;gap:8px;flex-wrap:wrap}
-.bg .btns .sp{flex:1}
+/* kärpimine ruuduks */
+.kp{position:fixed;inset:0;background:rgba(5,10,9,.6);display:none;z-index:60;place-items:center;padding:16px}
+.kp.open{display:grid}
+.kp .kpw{background:var(--panel);border-radius:var(--r);box-shadow:0 10px 40px rgba(0,0,0,.3);width:min(640px,100%);max-height:100%;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.kp h3{margin:0;font-size:16px}
+.kp .ala{position:relative;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none;user-select:none;display:grid;place-items:center;height:min(60vh,520px)}
+.kp .ala img{max-width:100%;max-height:100%;display:block;pointer-events:none}
+.kp .raam{position:absolute;box-shadow:0 0 0 9999px rgba(0,0,0,.45);outline:2px solid #fff;cursor:move;
+  background:linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 33.33% 0/1px 100% no-repeat,linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 66.66% 0/1px 100% no-repeat,
+  linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 0 33.33%/100% 1px no-repeat,linear-gradient(rgba(255,255,255,.5),rgba(255,255,255,.5)) 0 66.66%/100% 1px no-repeat}
+.kp label.sz{display:flex;flex-direction:column;font-size:12px;color:var(--muted);font-weight:500}
+.kp label.sz input{accent-color:var(--ok)}
+.kp .btns{display:flex;gap:8px;flex-wrap:wrap}
+.kp .btns .sp{flex:1}
 .pic.ext::after{content:"Voogis";position:absolute;right:6px;bottom:6px;font-size:10px;background:var(--warn);color:#fff;padding:1px 6px;border-radius:999px}
 .drop{border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;padding:10px;aspect-ratio:1;cursor:pointer}
 .drop.over{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
@@ -262,34 +256,17 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
     </div>
   </div>
 </div>
-<div class="bg" id="bg" onclick="if(event.target===this)bgSulge()">
-  <div class="bgw">
-    <h3>✂ Eemalda taust</h3>
-    <div class="two">
-      <figure><div class="im white"><img id="bgVana" alt=""></div>Enne</figure>
-      <figure><div class="im" id="bgUusK"><div class="wait" id="bgOota"></div><img id="bgUus" alt="" hidden></div>Pärast</figure>
-    </div>
-    <div class="opts">
-      <label class="cb"><input type="radio" name="bgT" value="vari" checked onchange="bgEelvaade()"> Tootepilt (valge + vari)</label>
-      <label class="cb"><input type="radio" name="bgT" value="valge" onchange="bgEelvaade()"> Valge taust</label>
-      <label class="cb"><input type="radio" name="bgT" value="labi" onchange="bgEelvaade()"> Läbipaistev</label>
-      <label class="cb"><input type="checkbox" id="bgKarbi" checked onchange="bgEelvaade()"> Toode keskele, ruuduks</label>
-    </div>
-    <div class="sl" id="bgSl">
-      <label><span>Toote suurus <b id="bgV_suurus"></b></span><input type="range" id="bg_suurus" min="60" max="98" value="88"></label>
-      <label><span>Vari <b id="bgV_vari"></b></span><input type="range" id="bg_vari" min="0" max="100" value="60"></label>
-      <label><span>Heledus <b id="bgV_hele"></b></span><input type="range" id="bg_hele" min="-40" max="60" value="8"></label>
-      <label><span>Kontrast <b id="bgV_kontrast"></b></span><input type="range" id="bg_kontrast" min="-40" max="50" value="6"></label>
-      <label><span>Värvikus <b id="bgV_kyllastus"></b></span><input type="range" id="bg_kyllastus" min="-50" max="60" value="5"></label>
-      <label><span>Soojus <b id="bgV_soojus"></b></span><input type="range" id="bg_soojus" min="-30" max="30" value="0"></label>
-    </div>
-    <div><button class="small ghost" onclick="bgVaikimisi()">↺ Taasta vaikimisi</button></div>
-    <div class="hint">Taust eemaldatakse sinu brauseris. Esimesel korral laaditakse alla tehisaru mudel (umbes 40 MB), see võtab natuke aega. Järgmised pildid lähevad kiiremini.</div>
+<div class="kp" id="kp" onclick="if(event.target===this)kpSulge()">
+  <div class="kpw">
+    <h3>✂ Kärbi ruuduks</h3>
+    <div class="ala" id="kpAla"><img id="kpImg" alt=""><div class="raam" id="kpRaam"></div></div>
+    <label class="sz">Suurus (lohista raami, et seda liigutada)<input type="range" id="kpSuurus" min="20" max="100" value="100" oninput="kpSuurus()"></label>
     <div class="btns">
-      <button class="green" id="bgAsenda" onclick="bgSalvesta(true)" disabled>Asenda pilt</button>
-      <button id="bgLisa" onclick="bgSalvesta(false)" disabled>Lisa uue pildina</button>
+      <button class="green" id="kpAsenda" onclick="kpSalvesta(true)">Asenda pilt</button>
+      <button id="kpLisa" onclick="kpSalvesta(false)">Lisa uue pildina</button>
+      <button class="ghost" onclick="kpKeskele()">⊕ Keskele</button>
       <span class="sp"></span>
-      <button onclick="bgSulge()">Loobu</button>
+      <button onclick="kpSulge()">Loobu</button>
     </div>
   </div>
 </div>
@@ -471,7 +448,7 @@ function renderKats(){
     onchange="katVali(${esc(JSON.stringify(k))},this.checked)">${E.kategooriad[0] === k && E.kategooriad.length > 1 ? '★ ' : ''}${esc(k)}</label>`).join('');
 }
 function katVali(k, on){ E.kategooriad = on ? [...E.kategooriad, k] : E.kategooriad.filter(x => x !== k); renderKats(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (BG) bgSulge(); else if (E) sulge(); else katSulge(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (KP) kpSulge(); else if (E) sulge(); else katSulge(); } });
 
 function renderVariandid(){
   $('vt').innerHTML = E.variandid.map((v, i) => `<tr>
@@ -488,7 +465,7 @@ function lisaVariant(){ E.variandid.push({nimi: '', hind: $('f_hind').value || '
 function renderPildid(){
   $('pics').innerHTML = E.pildid.map((p, i) => `<div class="pic${p.startsWith('http') ? ' ext' : ''}" style="background-image:url('${esc(E.pildi_urlid[i])}')">
       ${i === 0 ? '<span class="first">Põhipilt</span>' : ''}
-      <div class="act">${i ? `<button title="Tõsta ettepoole" onclick="liiguta(${i},-1)">◀</button>` : ''}${p.startsWith('http') ? '' : `<button title="Eemalda taust" onclick="bgAva(${i})">✂</button>`}<button title="Kustuta pilt" onclick="eemaldaPilt(${i})">✕</button></div></div>`).join('')
+      <div class="act">${i ? `<button title="Tõsta ettepoole" onclick="liiguta(${i},-1)">◀</button>` : ''}${p.startsWith('http') ? '' : `<button title="Kärbi ruuduks" onclick="kpAva(${i})">✂</button>`}<button title="Kustuta pilt" onclick="eemaldaPilt(${i})">✕</button></div></div>`).join('')
     + `<div class="drop" id="drop" onclick="${E.id ? "$('file').click()" : ''}">${E.id ? '<span><b style="font-size:22px">+</b><br>Lisa pilte</span>' : '<span>Salvesta toode, siis saad pilte lisada</span>'}</div>`;
   const d = $('drop');
   if (!E.id) return;
@@ -536,156 +513,73 @@ async function kustuta(b){
   try { await api(`/api/tooted3d/${E.id}/kustuta`, {json: {}}); D.tooted = D.tooted.filter(t => t.id !== E.id); sulge(); render(); toast('Toode kustutatud'); }
   catch(e){ toast(e.message, true); }
 }
-// ---------------------------------------------------------------- tausta eemaldamine (brauseris, @imgly/background-removal)
-const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
-let BG = null, bgMoodul = null, bgNr = 0;   // BG = {i, pilt, toode, maskitud: ImageBitmap, blob}
-async function bgAva(i){
+// ---------------------------------------------------------------- kärpimine ruuduks
+// KP = {i, pilt, toode, im: Image, W, H, k: ruudu külg pikslites, x, y: ruudu nurk pildi pikslites}
+let KP = null;
+async function kpAva(i){
   if (!E || !E.id) return;
-  BG = {i, pilt: E.pildid[i], toode: E.id, maskitud: null, blob: null, nr: ++bgNr};
-  const nr = BG.nr;
-  $('bgVana').src = E.pildi_urlid[i];
-  $('bgUus').hidden = true; $('bgOota').hidden = false; $('bgOota').textContent = 'Laen tööriista…';
-  $('bgAsenda').disabled = $('bgLisa').disabled = true;
-  $('bg').classList.add('open');
-  try {
-    bgMoodul = bgMoodul || await import(BG_LIB);
-    const src = await (await fetch(E.pildi_urlid[i])).blob();
-    const nimed = {fetch: 'Laen mudelit alla', compute: 'Eemaldan tausta'};
-    const tulem = await bgMoodul.removeBackground(src, {
-      model: 'isnet_fp16', output: {format: 'image/png'},
-      progress: (k, a, b) => { if (BG?.nr !== nr) return; const n = Object.keys(nimed).find(x => k.startsWith(x));
-        $('bgOota').textContent = (nimed[n] || 'Töötlen') + (b > 1 ? ` ${Math.round(a / b * 100)}%` : '') + '…'; }});
-    if (BG?.nr !== nr) return;
-    BG.maskitud = await createImageBitmap(tulem);
-    await bgEelvaade();
-  } catch(e){
-    console.error(e);
-    if (BG?.nr === nr) $('bgOota').textContent = 'Ei õnnestunud: ' + (e.message || e) + '. Proovi uuesti või teise brauseriga (Chrome/Edge).';
-  }
+  const im = new Image(); im.src = E.pildi_urlid[i];
+  try { await im.decode(); } catch(e){ toast('Pilti ei saanud avada', true); return; }
+  KP = {i, pilt: E.pildid[i], toode: E.id, im, W: im.naturalWidth, H: im.naturalHeight};
+  $('kpImg').src = im.src;
+  $('kp').classList.add('open');
+  $('kpSuurus').value = Math.round(Math.min(KP.W, KP.H) / Math.max(KP.W, KP.H) * 100);
+  kpKeskele();
 }
-const BG_SL = {suurus: 88, vari: 60, hele: 8, kontrast: 6, kyllastus: 5, soojus: 0};
-function bgSl(){ const o = {}; for (const k in BG_SL) o[k] = +$('bg_' + k).value; return o; }
-function bgSlNaita(){ const o = bgSl(); for (const k in o) $('bgV_' + k).textContent = k === 'suurus' || k === 'vari' ? o[k] + '%' : (o[k] > 0 ? '+' : '') + o[k]; }
-function bgVaikimisi(){ for (const k in BG_SL) $('bg_' + k).value = BG_SL[k]; localStorage.removeItem('bgSl'); bgSlNaita(); bgEelvaade(); }
-(function(){   // liugurid: mäleta viimaseid väärtusi, eelvaade viivitusega
-  try { const m = JSON.parse(localStorage.getItem('bgSl') || '{}'); for (const k in BG_SL) if (k in m) $('bg_' + k).value = m[k]; } catch(e){}
-  bgSlNaita(); let t = 0;
-  $('bgSl').addEventListener('input', () => { bgSlNaita(); localStorage.setItem('bgSl', JSON.stringify(bgSl())); clearTimeout(t); t = setTimeout(bgEelvaade, 60); });
+function kpKeskele(){ if (!KP) return; kpSuurus(true); }
+function kpSuurus(keskele){
+  const max = Math.max(KP.W, KP.H), k = Math.round(max * $('kpSuurus').value / 100);
+  const cx = keskele === true || KP.k == null ? KP.W / 2 : KP.x + KP.k / 2, cy = keskele === true || KP.k == null ? KP.H / 2 : KP.y + KP.k / 2;
+  KP.k = k; KP.x = cx - k / 2; KP.y = cy - k / 2; kpPiira(); kpJoonista();
+}
+function kpPiira(){   // raam pildi sees; kui raam on pildist suurem, jääb pilt keskele ja ääred täidetakse valgega
+  const k = KP.k;
+  KP.x = k <= KP.W ? Math.min(Math.max(KP.x, 0), KP.W - k) : (KP.W - k) / 2;
+  KP.y = k <= KP.H ? Math.min(Math.max(KP.y, 0), KP.H - k) : (KP.H - k) / 2;
+}
+function kpMoot(){ const r = $('kpImg').getBoundingClientRect(), a = $('kpAla').getBoundingClientRect(); return {s: r.width / KP.W, ox: r.left - a.left, oy: r.top - a.top}; }
+function kpJoonista(){
+  if (!KP) return; const m = kpMoot(), r = $('kpRaam').style;
+  r.left = m.ox + KP.x * m.s + 'px'; r.top = m.oy + KP.y * m.s + 'px'; r.width = r.height = KP.k * m.s + 'px';
+}
+window.addEventListener('resize', kpJoonista);
+(function(){
+  const raam = $('kpRaam'); let algus = null;
+  raam.addEventListener('pointerdown', e => { if (!KP) return; raam.setPointerCapture(e.pointerId); algus = {px: e.clientX, py: e.clientY, x: KP.x, y: KP.y}; });
+  raam.addEventListener('pointermove', e => { if (!algus) return; const s = kpMoot().s;
+    KP.x = algus.x + (e.clientX - algus.px) / s; KP.y = algus.y + (e.clientY - algus.py) / s; kpPiira(); kpJoonista(); });
+  raam.addEventListener('pointerup', () => algus = null);
+  raam.addEventListener('pointercancel', () => algus = null);
 })();
-function bgLoend(w, h){ const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; }
-// toote valgus: heledus, kontrast, värvikus, soojus (ainult toote pikslitele)
-function bgValgus(im, o){
-  const c = bgLoend(im.width, im.height), g = c.getContext('2d'); g.drawImage(im, 0, 0);
-  if (!o.hele && !o.kontrast && !o.kyllastus && !o.soojus) return c;
-  const d = g.getImageData(0, 0, c.width, c.height), a = d.data;
-  const e = 1 + o.hele / 100, k = 1 + o.kontrast / 100, s = 1 + o.kyllastus / 100, wr = 1 + o.soojus / 300, wb = 1 - o.soojus / 300;
-  const L = new Float32Array(256); for (let i = 0; i < 256; i++){ let v = i / 255; v = 1 - Math.pow(1 - v, e); v = (v - .5) * k + .5; L[i] = v * 255; }
-  for (let i = 0; i < a.length; i += 4){
-    if (!a[i + 3]) continue;
-    let r = L[a[i]] * wr, gg = L[a[i + 1]], b = L[a[i + 2]] * wb;
-    const y = .299 * r + .587 * gg + .114 * b;
-    a[i] = y + (r - y) * s; a[i + 1] = y + (gg - y) * s; a[i + 2] = y + (b - y) * s;
-  }
-  g.putImageData(d, 0, 0); return c;
-}
-// pehme kujund: joonista lõuend `src` hägustatult ja mustana (shadowBlur töötab kõigis brauserites)
-function bgVarjuKiht(g, src, x, y, w, h, blur, alfa){
-  g.save(); g.shadowColor = `rgba(0,0,0,${alfa})`; g.shadowBlur = blur; g.shadowOffsetX = 20000;
-  g.drawImage(src, x - 20000, y, w, h); g.restore();
-}
-async function bgEelvaade(){
-  if (!BG || !BG.maskitud) return;
-  const t = document.querySelector('input[name=bgT]:checked').value, valge = t !== 'labi', vari = t === 'vari', karbi = $('bgKarbi').checked;
-  const o = bgSl(), im = BG.maskitud, W = im.width, H = im.height;
-  if (!BG.piir){   // toote piirid (mitte-läbipaistev ala)
-    const c = bgLoend(W, H), g = c.getContext('2d'); g.drawImage(im, 0, 0);
-    const d = g.getImageData(0, 0, W, H).data; let x0 = W, y0 = H, x1 = -1, y1 = -1;
-    for (let yy = 0; yy < H; yy++) for (let xx = 0; xx < W; xx++) if (d[(yy * W + xx) * 4 + 3] > 128){
-      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
-    BG.piir = x1 >= 0 ? {x: x0, y: y0, w: x1 - x0 + 1, h: y1 - y0 + 1} : {x: 0, y: 0, w: W, h: H};
-  }
-  const P = BG.piir;
-  const vk = JSON.stringify([o.hele, o.kontrast, o.kyllastus, o.soojus]);
-  if (BG.valgusVoti !== vk){ BG.valgus = bgValgus(im, o); BG.valgusVoti = vk; }
-  const obj = BG.valgus;
-  let cw = W, ch = H, sk = 1, ox = 0, oy = 0;
-  if (karbi){
-    const osa = o.suurus / 100 * (vari ? 0.96 : 1), kylg = Math.max(P.w, P.h) / osa;
-    const S = Math.min(1400, Math.max(800, Math.round(kylg)));
-    sk = S / kylg; cw = ch = S;
-    ox = (S - P.w * sk) / 2 - P.x * sk;
-    oy = (S - P.h * sk) / 2 - P.y * sk - (vari ? (S - P.h * sk) * 0.12 : 0);   // variga veidi ülespoole
-  }
-  const c = bgLoend(cw, ch), g = c.getContext('2d');
-  g.imageSmoothingQuality = 'high';
-  if (valge){
-    if (vari){   // valguskast: ülevalt puhas valge, põrand allapoole väga kergelt hallikas
-      const gr = g.createLinearGradient(0, 0, 0, ch);
-      gr.addColorStop(0, '#ffffff'); gr.addColorStop(.6, '#fcfcfc'); gr.addColorStop(1, '#f2f2f2');
-      g.fillStyle = gr;
-    } else g.fillStyle = '#fff';
-    g.fillRect(0, 0, cw, ch);
-  }
-  const pw = P.w * sk, ph = P.h * sk, px = P.x * sk + ox, py = P.y * sk + oy, alus = py + ph;
-  if (vari && o.vari > 0){
-    const v = o.vari / 100, m = Math.max(pw, ph), sw = W * sk, shh = H * sk;
-    // toote siluett mustana (originaalmõõdus)
-    const sil = bgLoend(W, H), sg = sil.getContext('2d'); sg.drawImage(im, 0, 0);
-    sg.globalCompositeOperation = 'source-in'; sg.fillStyle = '#000'; sg.fillRect(0, 0, W, H);
-    const cx = px + pw / 2, lai = f => [cx - (cx - ox) * f, sw * f];   // laiemaks keskpunkti ümber
-    // 1) hajus põrandavari: kogu siluett väga lamedaks surutud, aluse alla, lai ja pehme
-    let [x1, w1] = lai(1.1);
-    bgVarjuKiht(g, sil, x1, alus - ph * 0.05, w1, ph * 0.09, m * 0.06, 0.16 * v);
-    // 2) põrandavari aluse all: toote alumine 25% lamedaks, nii et vari järgib jalgade/aluse kuju
-    const sy = P.y + P.h * 0.75, sh2 = P.h * 0.25;
-    const jalg = bgLoend(W, sh2); jalg.getContext('2d').drawImage(sil, 0, sy, W, sh2, 0, 0, W, sh2);
-    [x1, w1] = lai(1.04);
-    bgVarjuKiht(g, jalg, x1, alus - ph * 0.04, w1, ph * 0.06, m * 0.025, 0.32 * v);
-    // 3) kontaktvari (ambient occlusion): siluett veidi allapoole ja hägune, ainult toote alumises osas,
-    //    nii et iga pinda puudutav koht saab tumeda serva otse enda alla
-    const ao = bgLoend(cw, ch), ag = ao.getContext('2d');
-    bgVarjuKiht(ag, sil, ox, oy + ph * 0.012, sw, shh, m * 0.014, 0.7 * v);
-    ag.globalCompositeOperation = 'destination-in';
-    const mg = ag.createLinearGradient(0, alus - ph * 0.22, 0, alus - ph * 0.02);
-    mg.addColorStop(0, 'rgba(0,0,0,0)'); mg.addColorStop(1, 'rgba(0,0,0,1)');
-    ag.fillStyle = mg; ag.fillRect(0, 0, cw, ch);
-    g.drawImage(ao, 0, 0);
-  }
-  g.drawImage(obj, ox, oy, W * sk, H * sk);
-  BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.93));
-  if (BG.url) URL.revokeObjectURL(BG.url);
-  BG.url = URL.createObjectURL(BG.blob);
-  $('bgUus').src = BG.url; $('bgUus').hidden = false; $('bgOota').hidden = true;
-  $('bgUusK').classList.toggle('white', valge);
-  $('bgAsenda').disabled = $('bgLisa').disabled = false;
-}
-async function bgSalvesta(asenda){
-  if (!BG || !BG.blob || !E || E.id !== BG.toode) return;
-  $('bgAsenda').disabled = $('bgLisa').disabled = true;
-  const fd = new FormData(); fd.append('pilt', BG.blob, BG.blob.type === 'image/png' ? 'taustata.png' : 'taustata.jpg');
+async function kpSalvesta(asenda){
+  if (!KP || !E || E.id !== KP.toode) return;
+  $('kpAsenda').disabled = $('kpLisa').disabled = true;
+  const S = Math.min(1400, Math.max(800, Math.round(KP.k))), sk = S / KP.k;
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d'); g.imageSmoothingQuality = 'high';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, S, S);
+  g.drawImage(KP.im, -KP.x * sk, -KP.y * sk, KP.W * sk, KP.H * sk);
+  const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.93));
+  const fd = new FormData(); fd.append('pilt', blob, 'kärbitud.jpg');
   try {
     if (asenda){
-      fd.append('vana', BG.pilt);
+      fd.append('vana', KP.pilt);
       const j = await api(`/api/tooted3d/${E.id}/pilt_asenda`, {body: fd});
       const uus = j.pildid.find(p => !E.pildid.includes(p));   // hoia alles salvestamata järjekord
-      const k = E.pildid.indexOf(BG.pilt);
+      const k = E.pildid.indexOf(KP.pilt);
       if (uus && k >= 0){ E.pildid[k] = uus; E.pildi_urlid[k] = j.pildi_urlid[j.pildid.indexOf(uus)]; }
       else { E.pildid = j.pildid; E.pildi_urlid = j.pildi_urlid; }
-      toast('Pilt asendatud');
+      toast('Pilt kärbitud');
     } else {
       const j = await api(`/api/tooted3d/${E.id}/pilt`, {body: fd});
-      const uus = j.pildid.filter(p => !E.pildid.includes(p));
-      uus.forEach(p => { E.pildid.push(p); E.pildi_urlid.push(j.pildi_urlid[j.pildid.indexOf(p)]); });
+      j.pildid.filter(p => !E.pildid.includes(p)).forEach(p => { E.pildid.push(p); E.pildi_urlid.push(j.pildi_urlid[j.pildid.indexOf(p)]); });
       toast('Lisatud uue pildina');
     }
-    renderPildid(); syncList(); bgSulge();
-  } catch(e){ toast(e.message, true); $('bgAsenda').disabled = $('bgLisa').disabled = false; }
+    renderPildid(); syncList(); kpSulge();
+  } catch(e){ toast(e.message, true); }
+  $('kpAsenda').disabled = $('kpLisa').disabled = false;
 }
-function bgSulge(){
-  $('bg').classList.remove('open');
-  if (BG?.url) URL.revokeObjectURL(BG.url);
-  BG = null;
-}
+function kpSulge(){ $('kp').classList.remove('open'); KP = null; }
 lae().catch(e => toast(e.message, true));
 </script>
 </body>

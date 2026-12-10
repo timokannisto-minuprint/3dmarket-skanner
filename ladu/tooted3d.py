@@ -297,7 +297,7 @@ def pilt_ules(tid):
 
 @bp.post("/api/tooted3d/<int:tid>/pilt_asenda")
 def pilt_asenda(tid):
-    """Töödeldud pilt (nt taust eemaldatud brauseris) vana asemele samale kohale.
+    """Töödeldud pilt (nt kärbitud brauseris) vana asemele samale kohale.
     Vana fail jääb kettale alles, et vajadusel saaks selle tagasi tuua."""
     f, vana = request.files.get("pilt"), request.form.get("vana") or ""
     if not f or not vana:
