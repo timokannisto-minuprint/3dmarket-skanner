@@ -129,6 +129,22 @@ label.cb input{width:auto}
 .pic .first{position:absolute;left:6px;bottom:6px;font-size:11px;font-weight:600;background:var(--ok);color:#fff;padding:1px 7px;border-radius:999px}
 .pic .act{position:absolute;top:4px;right:4px;display:flex;gap:3px}
 .pic .act button{padding:1px 6px;font-size:12px;background:color-mix(in srgb,var(--panel) 92%,transparent)}
+/* tausta eemaldamine */
+.bg{position:fixed;inset:0;background:rgba(5,10,9,.6);display:none;z-index:60;place-items:center;padding:16px}
+.bg.open{display:grid}
+.bg .bgw{background:var(--panel);border-radius:var(--r);box-shadow:0 10px 40px rgba(0,0,0,.3);width:min(860px,100%);max-height:100%;overflow:auto;padding:16px 18px;display:flex;flex-direction:column;gap:12px}
+.bg h3{margin:0;font-size:16px}
+.bg .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media (max-width:600px){.bg .two{grid-template-columns:1fr}}
+.bg figure{margin:0;display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+.bg .im{aspect-ratio:1;border:1px solid var(--line);border-radius:10px;display:grid;place-items:center;overflow:hidden;
+  background:#fff conic-gradient(#e6e6e6 25%,#fff 0 50%,#e6e6e6 0 75%,#fff 0) 0 0/20px 20px}
+.bg .im.white{background:#fff}
+.bg .im img{max-width:100%;max-height:100%;object-fit:contain;display:block}
+.bg .im .wait{color:#555;font-size:13px;text-align:center;padding:12px}
+.bg .opts{display:flex;gap:18px;flex-wrap:wrap;align-items:center}
+.bg .btns{display:flex;gap:8px;flex-wrap:wrap}
+.bg .btns .sp{flex:1}
 .pic.ext::after{content:"Voogis";position:absolute;right:6px;bottom:6px;font-size:10px;background:var(--warn);color:#fff;padding:1px 6px;border-radius:999px}
 .drop{border:2px dashed var(--line);border-radius:10px;display:grid;place-items:center;text-align:center;color:var(--muted);font-size:13px;padding:10px;aspect-ratio:1;cursor:pointer}
 .drop.over{border-color:var(--ok);background:var(--ok-soft);color:var(--ok)}
@@ -239,6 +255,27 @@ table.vt td:nth-child(2),table.vt td:nth-child(3){width:110px}
       <button onclick="sulge()">Loobu</button>
       <span class="sp"></span>
       <button class="danger" id="bDel" onclick="kustuta(this)">🗑 Kustuta toode</button>
+    </div>
+  </div>
+</div>
+<div class="bg" id="bg" onclick="if(event.target===this)bgSulge()">
+  <div class="bgw">
+    <h3>✂ Eemalda taust</h3>
+    <div class="two">
+      <figure><div class="im white"><img id="bgVana" alt=""></div>Enne</figure>
+      <figure><div class="im" id="bgUusK"><div class="wait" id="bgOota"></div><img id="bgUus" alt="" hidden></div>Pärast</figure>
+    </div>
+    <div class="opts">
+      <label class="cb"><input type="radio" name="bgT" value="labi" checked onchange="bgEelvaade()"> Läbipaistev taust</label>
+      <label class="cb"><input type="radio" name="bgT" value="valge" onchange="bgEelvaade()"> Valge taust</label>
+      <label class="cb"><input type="checkbox" id="bgKarbi" onchange="bgEelvaade()"> Kärbi tühjad servad (ruut)</label>
+    </div>
+    <div class="hint">Taust eemaldatakse sinu brauseris. Esimesel korral laaditakse alla tehisaru mudel (umbes 40 MB), see võtab natuke aega. Järgmised pildid lähevad kiiremini.</div>
+    <div class="btns">
+      <button class="green" id="bgAsenda" onclick="bgSalvesta(true)" disabled>Asenda pilt</button>
+      <button id="bgLisa" onclick="bgSalvesta(false)" disabled>Lisa uue pildina</button>
+      <span class="sp"></span>
+      <button onclick="bgSulge()">Loobu</button>
     </div>
   </div>
 </div>
@@ -420,7 +457,7 @@ function renderKats(){
     onchange="katVali(${esc(JSON.stringify(k))},this.checked)">${E.kategooriad[0] === k && E.kategooriad.length > 1 ? '★ ' : ''}${esc(k)}</label>`).join('');
 }
 function katVali(k, on){ E.kategooriad = on ? [...E.kategooriad, k] : E.kategooriad.filter(x => x !== k); renderKats(); }
-document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (E) sulge(); else katSulge(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape'){ if (BG) bgSulge(); else if (E) sulge(); else katSulge(); } });
 
 function renderVariandid(){
   $('vt').innerHTML = E.variandid.map((v, i) => `<tr>
@@ -437,7 +474,7 @@ function lisaVariant(){ E.variandid.push({nimi: '', hind: $('f_hind').value || '
 function renderPildid(){
   $('pics').innerHTML = E.pildid.map((p, i) => `<div class="pic${p.startsWith('http') ? ' ext' : ''}" style="background-image:url('${esc(E.pildi_urlid[i])}')">
       ${i === 0 ? '<span class="first">Põhipilt</span>' : ''}
-      <div class="act">${i ? `<button title="Tõsta ettepoole" onclick="liiguta(${i},-1)">◀</button>` : ''}<button title="Kustuta pilt" onclick="eemaldaPilt(${i})">✕</button></div></div>`).join('')
+      <div class="act">${i ? `<button title="Tõsta ettepoole" onclick="liiguta(${i},-1)">◀</button>` : ''}${p.startsWith('http') ? '' : `<button title="Eemalda taust" onclick="bgAva(${i})">✂</button>`}<button title="Kustuta pilt" onclick="eemaldaPilt(${i})">✕</button></div></div>`).join('')
     + `<div class="drop" id="drop" onclick="${E.id ? "$('file').click()" : ''}">${E.id ? '<span><b style="font-size:22px">+</b><br>Lisa pilte</span>' : '<span>Salvesta toode, siis saad pilte lisada</span>'}</div>`;
   const d = $('drop');
   if (!E.id) return;
@@ -484,6 +521,85 @@ async function kustuta(b){
   if (!b.classList.contains('sure')){ b.classList.add('sure'); b.textContent = 'Kindel? Vajuta uuesti'; setTimeout(() => { b.classList.remove('sure'); b.textContent = '🗑 Kustuta toode'; }, 4000); return; }
   try { await api(`/api/tooted3d/${E.id}/kustuta`, {json: {}}); D.tooted = D.tooted.filter(t => t.id !== E.id); sulge(); render(); toast('Toode kustutatud'); }
   catch(e){ toast(e.message, true); }
+}
+// ---------------------------------------------------------------- tausta eemaldamine (brauseris, @imgly/background-removal)
+const BG_LIB = 'https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.7.0/+esm';
+let BG = null, bgMoodul = null, bgNr = 0;   // BG = {i, pilt, toode, maskitud: ImageBitmap, blob}
+async function bgAva(i){
+  if (!E || !E.id) return;
+  BG = {i, pilt: E.pildid[i], toode: E.id, maskitud: null, blob: null, nr: ++bgNr};
+  const nr = BG.nr;
+  $('bgVana').src = E.pildi_urlid[i];
+  $('bgUus').hidden = true; $('bgOota').hidden = false; $('bgOota').textContent = 'Laen tööriista…';
+  $('bgAsenda').disabled = $('bgLisa').disabled = true;
+  $('bg').classList.add('open');
+  try {
+    bgMoodul = bgMoodul || await import(BG_LIB);
+    const src = await (await fetch(E.pildi_urlid[i])).blob();
+    const nimed = {fetch: 'Laen mudelit alla', compute: 'Eemaldan tausta'};
+    const tulem = await bgMoodul.removeBackground(src, {
+      model: 'isnet_fp16', output: {format: 'image/png'},
+      progress: (k, a, b) => { if (BG?.nr !== nr) return; const n = Object.keys(nimed).find(x => k.startsWith(x));
+        $('bgOota').textContent = (nimed[n] || 'Töötlen') + (b > 1 ? ` ${Math.round(a / b * 100)}%` : '') + '…'; }});
+    if (BG?.nr !== nr) return;
+    BG.maskitud = await createImageBitmap(tulem);
+    await bgEelvaade();
+  } catch(e){
+    console.error(e);
+    if (BG?.nr === nr) $('bgOota').textContent = 'Ei õnnestunud: ' + (e.message || e) + '. Proovi uuesti või teise brauseriga (Chrome/Edge).';
+  }
+}
+async function bgEelvaade(){
+  if (!BG || !BG.maskitud) return;
+  const valge = document.querySelector('input[name=bgT]:checked').value === 'valge', karbi = $('bgKarbi').checked;
+  const im = BG.maskitud; let x = 0, y = 0, w = im.width, h = im.height;
+  if (karbi){   // leia mitte-läbipaistev ala, lisa 6% äärist, tee ruuduks
+    const c = new OffscreenCanvas(w, h), g = c.getContext('2d'); g.drawImage(im, 0, 0);
+    const d = g.getImageData(0, 0, w, h).data; let x0 = w, y0 = h, x1 = -1, y1 = -1;
+    for (let yy = 0; yy < h; yy++) for (let xx = 0; xx < w; xx++) if (d[(yy * w + xx) * 4 + 3] > 24){
+      if (xx < x0) x0 = xx; if (xx > x1) x1 = xx; if (yy < y0) y0 = yy; if (yy > y1) y1 = yy; }
+    if (x1 >= 0){
+      const kylg = Math.round(Math.max(x1 - x0 + 1, y1 - y0 + 1) * 1.12);
+      x = Math.round((x0 + x1 + 1) / 2 - kylg / 2); y = Math.round((y0 + y1 + 1) / 2 - kylg / 2); w = h = kylg;
+    }
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  if (valge){ g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); }
+  g.drawImage(im, -x, -y);
+  BG.blob = await new Promise(r => c.toBlob(r, valge ? 'image/jpeg' : 'image/png', 0.92));
+  if (BG.url) URL.revokeObjectURL(BG.url);
+  BG.url = URL.createObjectURL(BG.blob);
+  $('bgUus').src = BG.url; $('bgUus').hidden = false; $('bgOota').hidden = true;
+  $('bgUusK').classList.toggle('white', valge);
+  $('bgAsenda').disabled = $('bgLisa').disabled = false;
+}
+async function bgSalvesta(asenda){
+  if (!BG || !BG.blob || !E || E.id !== BG.toode) return;
+  $('bgAsenda').disabled = $('bgLisa').disabled = true;
+  const fd = new FormData(); fd.append('pilt', BG.blob, BG.blob.type === 'image/png' ? 'taustata.png' : 'taustata.jpg');
+  try {
+    if (asenda){
+      fd.append('vana', BG.pilt);
+      const j = await api(`/api/tooted3d/${E.id}/pilt_asenda`, {body: fd});
+      const uus = j.pildid.find(p => !E.pildid.includes(p));   // hoia alles salvestamata järjekord
+      const k = E.pildid.indexOf(BG.pilt);
+      if (uus && k >= 0){ E.pildid[k] = uus; E.pildi_urlid[k] = j.pildi_urlid[j.pildid.indexOf(uus)]; }
+      else { E.pildid = j.pildid; E.pildi_urlid = j.pildi_urlid; }
+      toast('Pilt asendatud');
+    } else {
+      const j = await api(`/api/tooted3d/${E.id}/pilt`, {body: fd});
+      const uus = j.pildid.filter(p => !E.pildid.includes(p));
+      uus.forEach(p => { E.pildid.push(p); E.pildi_urlid.push(j.pildi_urlid[j.pildid.indexOf(p)]); });
+      toast('Lisatud uue pildina');
+    }
+    renderPildid(); syncList(); bgSulge();
+  } catch(e){ toast(e.message, true); $('bgAsenda').disabled = $('bgLisa').disabled = false; }
+}
+function bgSulge(){
+  $('bg').classList.remove('open');
+  if (BG?.url) URL.revokeObjectURL(BG.url);
+  BG = null;
 }
 lae().catch(e => toast(e.message, true));
 </script>

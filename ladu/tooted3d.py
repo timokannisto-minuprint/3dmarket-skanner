@@ -295,6 +295,29 @@ def pilt_ules(tid):
     return S["ok"](pildid=pildid, pildi_urlid=[_pildi_url(p) for p in pildid])
 
 
+@bp.post("/api/tooted3d/<int:tid>/pilt_asenda")
+def pilt_asenda(tid):
+    """Töödeldud pilt (nt taust eemaldatud brauseris) vana asemele samale kohale.
+    Vana fail jääb kettale alles, et vajadusel saaks selle tagasi tuua."""
+    f, vana = request.files.get("pilt"), request.form.get("vana") or ""
+    if not f or not vana:
+        abort(400, "Pilt puudub.")
+    b = f.read(MAX_PILT + 1)
+    if len(b) > MAX_PILT:
+        abort(400, "Pilt on liiga suur (üle 15 MB).")
+    with S["db"]() as c:
+        r = c.execute("SELECT pildid FROM toode3d WHERE id=?", (tid,)).fetchone()
+        if not r:
+            abort(404, "Toodet ei leitud.")
+        if vana not in _json(r["pildid"], []):
+            abort(409, "Seda pilti tootel enam pole. Laadi leht uuesti.")
+    uus = _salvesta_pilt(b, tid, os.path.splitext(f.filename or "")[1].lower())
+    with S["db"]() as c:
+        pildid = [uus if p == vana else p for p in _json(c.execute("SELECT pildid FROM toode3d WHERE id=?", (tid,)).fetchone()["pildid"], [])]
+        c.execute("UPDATE toode3d SET pildid=?, muudetud=? WHERE id=?", (json.dumps(pildid, ensure_ascii=False), _aeg(), tid))
+    return S["ok"](pildid=pildid, pildi_urlid=[_pildi_url(p) for p in pildid])
+
+
 @bp.post("/api/tooted3d/<int:tid>/pilt_kustuta")
 def pilt_kustuta(tid):
     p = (request.get_json(silent=True) or {}).get("pilt") or ""
